@@ -154,7 +154,6 @@ function SupplyList() {
     }
   }
   
-
   //mark supply as done
   async function toggleSupply(id) {
     //find supply to update

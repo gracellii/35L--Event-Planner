@@ -52,7 +52,7 @@ export default function Login() {
           onChange={update}
           error={errors.email}
           autoComplete="email"
-          placeholder="you@school.edu"
+          placeholder="you@email.com"
         />
         <Field
           label="Password"
