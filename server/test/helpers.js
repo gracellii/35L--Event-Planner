@@ -25,11 +25,14 @@ function makeApp() {
   return app
 }
 
-// Empty database with schema.sql + the migration applied
+// Empty database with schema.sql + every migration applied
 async function resetDb() {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public')
   await pool.query(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'))
-  await pool.query(fs.readFileSync(path.join(__dirname, '..', 'migrations', '001_accounts_and_workspaces.sql'), 'utf8'))
+  const migrations = path.join(__dirname, '..', 'migrations')
+  for (const name of fs.readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort()) {
+    await pool.query(fs.readFileSync(path.join(migrations, name), 'utf8'))
+  }
 }
 
 // Signs up and logs in; the returned agent keeps the login cookie
