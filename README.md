@@ -4,7 +4,6 @@ This collaborative event-planning application helps hosts organize events in one
 
 ## Features
 
-### Planned Features
 - **User Authentication:** Register and log in to an account.
 - **Event Workspaces:** Create and manage individual event workspaces.
 - **Collaboration:** Invite other users to collaborate on an event.
@@ -12,8 +11,6 @@ This collaborative event-planning application helps hosts organize events in one
 - **Task Management:** Create planning checklists, assign tasks, and track their completion.
 - **Budget Tracking:** Record expenses and calculate equal cost splits.
 - **Supply Lists:** Organize supplies needed for each event.
-- **RSVP Tracking:** Track attendee responses and attendance counts.
-- **Calendar Overview:** View upcoming events in a calendar.
 
 ## Tech Stack
 
