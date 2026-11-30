@@ -16,9 +16,11 @@ module.exports = async function globalSetup() {
   try {
     await client.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public')
     await client.query(fs.readFileSync(path.join(__dirname, '..', 'server', 'schema.sql'), 'utf8'))
-    await client.query(
-      fs.readFileSync(path.join(__dirname, '..', 'server', 'migrations', '001_accounts_and_workspaces.sql'), 'utf8')
-    )
+    // Run every migration in order (001, 002, ...), so new tables are never missed
+    const migrations = path.join(__dirname, '..', 'server', 'migrations')
+    for (const name of fs.readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort()) {
+      await client.query(fs.readFileSync(path.join(migrations, name), 'utf8'))
+    }
   } finally {
     await client.end()
   }
