@@ -25,7 +25,7 @@ function makeApp() {
   return app
 }
 
-// Empty database with schema.sql + the migration applied
+// Empty database with schema.sql + every migration applied
 async function resetDb() {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public')
   await pool.query(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'))
