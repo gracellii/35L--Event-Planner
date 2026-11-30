@@ -1,6 +1,6 @@
 # Event Planner
 
-This collaborative event-planning application helps hosts organize events in one shared workspace. Usually, planning events involves chaotic group chats, lost receipts, and a plethora of folders, documents, and spreadsheets, but our app will centralize the information all on one platform. Instead of juggling group chats, note sheets, spreadsheets, and scattered documents, users can manage event details, coordinate tasks, track expenses, and collaborate with others in one place. 
+This collaborative event-planning application helps hosts organize events in one shared workspace. Usually, planning events involves chaotic group chats, lost receipts, and a plethora of folders, documents, and spreadsheets, but our app will centralize the information all on one platform. Instead of juggling group chats, note sheets, spreadsheets, and scattered documents, users can manage event details, coordinate tasks, track expenses, and collaborate with others in one place!
 
 ## Features
 
@@ -75,7 +75,7 @@ For each developer to configure their own PostgreSQL database,
 
 6. Insert the four default categories into the `categories` table using that event ID.
 
-7. Run the migration for accounts and events. It only adds columns and tables, so it's safe on an existing database:
+7. Apply all database migrations in server/migrations/, for accounts, events, and invitations. These only adds columns and tables, so it is safe to run them an existing database:
 
    ```bash
    psql -d event_planner -f server/migrations/001_accounts_and_workspaces.sql
