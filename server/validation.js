@@ -21,6 +21,8 @@ function validateRegistration(body = {}) {
 
   if (!password) errors.password = 'Password is required.'
   else if (password.length < 8) errors.password = 'Password must be at least 8 characters.'
+  // bcrypt only uses the first 72 bytes, so longer passwords would be cut
+  else if (Buffer.byteLength(password) > 72) errors.password = 'Password is too long (72 characters max).'
   else if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
     errors.password = 'Password must include a letter and a number.'
   }
