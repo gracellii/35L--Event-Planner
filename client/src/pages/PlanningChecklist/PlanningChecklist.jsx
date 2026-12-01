@@ -1,63 +1,63 @@
 
 import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import './PlanningChecklist.css'
 
 function PlanningChecklist() {
-  // Store all planning tasks
+  const { id: eventId } = useParams()
+
   const [tasks, setTasks] = useState([])
-
-  // Store the new task title
   const [title, setTitle] = useState('')
-
-  // Track the task currently being edited
   const [editingId, setEditingId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
-
-  // Error messages
   const [error, setError] = useState('')
-
-  // Loading state
   const [loading, setLoading] = useState(true)
 
-  // Load tasks when the page opens
+  const tasksUrl = `/api/planning-tasks/${eventId}`
+
+  // Load tasks for this event
   useEffect(() => {
     async function loadTasks() {
       try {
-        const response = await fetch('/api/planning-tasks')
+        setLoading(true)
+        setError('')
 
-        if (!response.ok) {
-          throw new Error('Failed to load planning tasks.')
-        }
+        const response = await fetch(tasksUrl, {
+          credentials: 'include'
+        })
 
         const data = await response.json()
-        setTasks(data)
 
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to load planning tasks.')
+        }
+
+        setTasks(data)
       } catch (error) {
         console.error('Error loading planning tasks:', error)
         setError(error.message)
-
       } finally {
         setLoading(false)
       }
     }
 
     loadTasks()
-  }, [])
+  }, [tasksUrl])
 
   // Add a new planning task
   async function addTask(event) {
     event.preventDefault()
     setError('')
 
-    // Validate title
     if (!title.trim()) {
       setError('Please enter a task title.')
       return
     }
 
     try {
-      const response = await fetch('/api/planning-tasks', {
+      const response = await fetch(tasksUrl, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -72,12 +72,8 @@ function PlanningChecklist() {
         throw new Error(data.message || 'Failed to add task.')
       }
 
-      // Add the saved task to the list
       setTasks(prevTasks => [...prevTasks, data])
-
-      // Clear input
       setTitle('')
-
     } catch (error) {
       console.error('Error adding task:', error)
       setError(error.message)
@@ -93,8 +89,9 @@ function PlanningChecklist() {
     if (!task) return
 
     try {
-      const response = await fetch(`/api/planning-tasks/${id}`, {
+      const response = await fetch(`${tasksUrl}/${id}`, {
         method: 'PUT',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -109,13 +106,11 @@ function PlanningChecklist() {
         throw new Error(data.message || 'Failed to update task status.')
       }
 
-      // Update task in React state
       setTasks(prevTasks =>
         prevTasks.map(task =>
           task.id === id ? data : task
         )
       )
-
     } catch (error) {
       console.error('Error updating task status:', error)
       setError(error.message)
@@ -146,8 +141,9 @@ function PlanningChecklist() {
     }
 
     try {
-      const response = await fetch(`/api/planning-tasks/${id}`, {
+      const response = await fetch(`${tasksUrl}/${id}`, {
         method: 'PUT',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -162,7 +158,6 @@ function PlanningChecklist() {
         throw new Error(data.message || 'Failed to update task.')
       }
 
-      // Replace old task with updated task
       setTasks(prevTasks =>
         prevTasks.map(task =>
           task.id === id ? data : task
@@ -170,7 +165,6 @@ function PlanningChecklist() {
       )
 
       cancelEditing()
-
     } catch (error) {
       console.error('Error editing task:', error)
       setError(error.message)
@@ -188,8 +182,9 @@ function PlanningChecklist() {
     setError('')
 
     try {
-      const response = await fetch(`/api/planning-tasks/${id}`, {
-        method: 'DELETE'
+      const response = await fetch(`${tasksUrl}/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
       })
 
       const data = await response.json()
@@ -198,7 +193,6 @@ function PlanningChecklist() {
         throw new Error(data.message || 'Failed to delete task.')
       }
 
-      // Remove task from React state
       setTasks(prevTasks =>
         prevTasks.filter(task => task.id !== id)
       )
@@ -206,7 +200,6 @@ function PlanningChecklist() {
       if (editingId === id) {
         cancelEditing()
       }
-
     } catch (error) {
       console.error('Error deleting task:', error)
       setError(error.message)
@@ -224,16 +217,13 @@ function PlanningChecklist() {
   return (
     <div className="page-container planning-checklist-page">
 
-      {/* Page heading */}
       <div className="checklist-header">
         <div>
           <h1>Planning Checklist</h1>
         </div>
       </div>
 
-      {/* Progress section */}
       <div className="checklist-progress">
-
         <div className="progress-info">
           <span>
             {completedTasks} of {totalTasks} tasks completed
@@ -248,16 +238,12 @@ function PlanningChecklist() {
             style={{ width: `${progress}%` }}
           />
         </div>
-
       </div>
 
-      {/* Add task form */}
       <form className="checklist-form" onSubmit={addTask}>
-
         <h2>Add a Task</h2>
 
         <div className="checklist-form-row">
-
           <input
             type="text"
             placeholder="Enter task title..."
@@ -271,21 +257,16 @@ function PlanningChecklist() {
           >
             + Add Task
           </button>
-
         </div>
-
       </form>
 
-      {/* Error messages */}
       {error && (
         <p className="checklist-error" role="alert">
           {error}
         </p>
       )}
 
-      {/* Task list */}
       <div className="checklist-tasks">
-
         <h2>Your Tasks</h2>
 
         {loading ? (
@@ -295,16 +276,11 @@ function PlanningChecklist() {
             No tasks yet. Add your first planning task above!
           </p>
         ) : (
-
           tasks.map(task => (
-
             <div className="checklist-task" key={task.id}>
 
               {editingId === task.id ? (
-
-                // Edit task form
                 <div className="checklist-edit-form">
-
                   <input
                     type="text"
                     value={editTitle}
@@ -314,7 +290,6 @@ function PlanningChecklist() {
                   />
 
                   <div className="checklist-actions">
-
                     <button
                       type="button"
                       className="checklist-save-button"
@@ -330,16 +305,10 @@ function PlanningChecklist() {
                     >
                       Cancel
                     </button>
-
                   </div>
-
                 </div>
-
               ) : (
-
-                // Normal task display
                 <div className="checklist-task-content">
-
                   <input
                     type="checkbox"
                     checked={task.completed}
@@ -350,7 +319,6 @@ function PlanningChecklist() {
                   />
 
                   <div className="checklist-task-details">
-
                     <span
                       className={
                         task.completed
@@ -370,11 +338,9 @@ function PlanningChecklist() {
                     >
                       {task.completed ? 'Completed' : 'Pending'}
                     </span>
-
                   </div>
 
                   <div className="checklist-actions">
-
                     <button
                       type="button"
                       className="checklist-edit-button"
@@ -390,21 +356,13 @@ function PlanningChecklist() {
                     >
                       Delete
                     </button>
-
                   </div>
-
                 </div>
-
               )}
-
             </div>
-
           ))
-
         )}
-
       </div>
-
     </div>
   )
 }

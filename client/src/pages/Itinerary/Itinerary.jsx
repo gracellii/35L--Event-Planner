@@ -1,59 +1,60 @@
 
 import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import './Itinerary.css'
 
 function Itinerary() {
-  // Store all itinerary activities
-  const [activities, setActivities] = useState([])
+  const { id: eventId } = useParams()
 
-  // Form state for adding activities
+  const [activities, setActivities] = useState([])
   const [title, setTitle] = useState('')
   const [activityTime, setActivityTime] = useState('')
   const [description, setDescription] = useState('')
-
-  // Error message
   const [error, setError] = useState('')
-
-  // Track which activity is being edited
   const [editingId, setEditingId] = useState(null)
-
-  // Temporary values for editing
   const [editTitle, setEditTitle] = useState('')
   const [editTime, setEditTime] = useState('')
   const [editDescription, setEditDescription] = useState('')
-
-  // Loading state
   const [loading, setLoading] = useState(true)
 
-  // Load itinerary when page opens
+  const itineraryUrl = `/api/itinerary/${eventId}`
+
+  // Load itinerary for this event
   useEffect(() => {
     async function loadItinerary() {
       try {
-        const response = await fetch('/api/itinerary')
+        setLoading(true)
+        setError('')
 
-        if (!response.ok) {
-          throw new Error('Failed to load itinerary.')
-        }
+        const response = await fetch(itineraryUrl, {
+          credentials: 'include'
+        })
 
         const data = await response.json()
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to load itinerary.')
+        }
+
         setActivities(data)
       } catch (error) {
         console.error('Error loading itinerary:', error)
-        setError('Unable to load itinerary.')
+        setError(error.message || 'Unable to load itinerary.')
       } finally {
         setLoading(false)
       }
     }
 
-    loadItinerary()
-  }, [])
+    if (eventId) {
+      loadItinerary()
+    }
+  }, [itineraryUrl, eventId])
 
   // Add a new activity
   async function addActivity(event) {
     event.preventDefault()
     setError('')
 
-    // Validate required fields
     if (!title.trim()) {
       setError('Please enter an activity title.')
       return
@@ -65,8 +66,9 @@ function Itinerary() {
     }
 
     try {
-      const response = await fetch('/api/itinerary', {
+      const response = await fetch(itineraryUrl, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -83,7 +85,6 @@ function Itinerary() {
         throw new Error(data.message || 'Failed to add activity.')
       }
 
-      // Add the saved activity to React state
       setActivities(prevActivities =>
         [...prevActivities, data].sort((a, b) =>
           a.activity_time.localeCompare(b.activity_time) ||
@@ -91,11 +92,9 @@ function Itinerary() {
         )
       )
 
-      // Reset form
       setTitle('')
       setActivityTime('')
       setDescription('')
-
     } catch (error) {
       console.error('Error adding activity:', error)
       setError(error.message)
@@ -135,8 +134,9 @@ function Itinerary() {
     }
 
     try {
-      const response = await fetch(`/api/itinerary/${id}`, {
+      const response = await fetch(`${itineraryUrl}/${id}`, {
         method: 'PUT',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -153,7 +153,6 @@ function Itinerary() {
         throw new Error(data.message || 'Failed to update activity.')
       }
 
-      // Update activity in React state
       setActivities(prevActivities =>
         prevActivities
           .map(activity =>
@@ -166,7 +165,6 @@ function Itinerary() {
       )
 
       cancelEditing()
-
     } catch (error) {
       console.error('Error updating activity:', error)
       setError(error.message)
@@ -184,8 +182,9 @@ function Itinerary() {
     setError('')
 
     try {
-      const response = await fetch(`/api/itinerary/${id}`, {
-        method: 'DELETE'
+      const response = await fetch(`${itineraryUrl}/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
       })
 
       const data = await response.json()
@@ -194,7 +193,6 @@ function Itinerary() {
         throw new Error(data.message || 'Failed to delete activity.')
       }
 
-      // Remove activity from React state
       setActivities(prevActivities =>
         prevActivities.filter(activity => activity.id !== id)
       )
@@ -202,7 +200,6 @@ function Itinerary() {
       if (editingId === id) {
         cancelEditing()
       }
-
     } catch (error) {
       console.error('Error deleting activity:', error)
       setError(error.message)
@@ -211,8 +208,6 @@ function Itinerary() {
 
   return (
     <div className="page-container itinerary-page">
-
-      {/* Page heading */}
       <div className="itinerary-header">
         <div>
           <h1>Event Itinerary</h1>
@@ -223,12 +218,10 @@ function Itinerary() {
         </span>
       </div>
 
-      {/* Add activity form */}
       <form className="itinerary-form" onSubmit={addActivity}>
         <h2>Add an Activity</h2>
 
         <div className="itinerary-form-fields">
-
           <label>
             Activity Title *
             <input
@@ -260,7 +253,6 @@ function Itinerary() {
           <button type="submit" className="itinerary-add-button">
             + Add Activity
           </button>
-
         </div>
 
         {error && (
@@ -270,9 +262,7 @@ function Itinerary() {
         )}
       </form>
 
-      {/* Display saved activities */}
       <div className="itinerary-list">
-
         <h2>Schedule</h2>
 
         {loading ? (
@@ -284,20 +274,14 @@ function Itinerary() {
         ) : (
           activities.map(activity => (
             <div className="itinerary-entry" key={activity.id}>
-
               {editingId === activity.id ? (
-
-                // Edit form
                 <div className="itinerary-edit-form">
-
                   <label>
                     Activity Title *
                     <input
                       type="text"
                       value={editTitle}
-                      onChange={event =>
-                        setEditTitle(event.target.value)
-                      }
+                      onChange={event => setEditTitle(event.target.value)}
                     />
                   </label>
 
@@ -306,9 +290,7 @@ function Itinerary() {
                     <input
                       type="time"
                       value={editTime}
-                      onChange={event =>
-                        setEditTime(event.target.value)
-                      }
+                      onChange={event => setEditTime(event.target.value)}
                     />
                   </label>
 
@@ -316,9 +298,7 @@ function Itinerary() {
                     Description
                     <textarea
                       value={editDescription}
-                      onChange={event =>
-                        setEditDescription(event.target.value)
-                      }
+                      onChange={event => setEditDescription(event.target.value)}
                     />
                   </label>
 
@@ -339,21 +319,15 @@ function Itinerary() {
                       Cancel
                     </button>
                   </div>
-
                 </div>
-
               ) : (
-
-                // Normal activity display
                 <div className="itinerary-activity">
-
                   <div className="activity-time">
                     {activity.activity_time.slice(0, 5)}
                   </div>
 
                   <div className="activity-details">
                     <h3>{activity.title}</h3>
-
                     <p>
                       {activity.description || 'No description provided.'}
                     </p>
@@ -376,15 +350,11 @@ function Itinerary() {
                       Delete
                     </button>
                   </div>
-
                 </div>
-
               )}
-
             </div>
           ))
         )}
-
       </div>
     </div>
   )

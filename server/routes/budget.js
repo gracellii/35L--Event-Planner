@@ -1,19 +1,53 @@
 
 const express = require('express')
 const router = express.Router()
+
 const pool = require('../db')
+const { requireAuth } = require('../middleware/auth')
 
-// Temporary event ID, matching the existing Supply List setup
-const TEST_EVENT_ID = 1
+// All budget routes require login
+router.use(requireAuth)
 
-// Get the event budget and all budget participants
-router.get('/', async (req, res) => {
+// Check that the logged-in user belongs to this event
+async function checkEventMembership(eventId, userId) {
+  const result = await pool.query(
+    `SELECT 1
+     FROM event_members
+     WHERE event_id = $1 AND user_id = $2`,
+    [eventId, userId]
+  )
+
+  return result.rows.length > 0
+}
+
+// Validate event IDs
+function validEventId(value) {
+  const eventId = Number(value)
+  return Number.isInteger(eventId) && eventId > 0
+}
+
+// GET: Retrieve the budget and participants for an event
+router.get('/:eventId', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
+
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const budgetResult = await pool.query(
       `SELECT total_amount
        FROM event_budgets
        WHERE event_id = $1`,
-      [TEST_EVENT_ID]
+      [eventId]
     )
 
     const participantsResult = await pool.query(
@@ -21,7 +55,7 @@ router.get('/', async (req, res) => {
        FROM budget_participants
        WHERE event_id = $1
        ORDER BY id ASC`,
-      [TEST_EVENT_ID]
+      [eventId]
     )
 
     res.json({
@@ -38,12 +72,16 @@ router.get('/', async (req, res) => {
   }
 })
 
-// Save or update the total budget
-router.put('/', async (req, res) => {
+// PUT: Save or update the total budget for an event
+router.put('/:eventId', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
     const { totalAmount } = req.body || {}
 
-    // Reject non-numeric, negative, or invalid amounts
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
+
     if (
       totalAmount === '' ||
       totalAmount === null ||
@@ -57,9 +95,16 @@ router.put('/', async (req, res) => {
       })
     }
 
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const amount = Number(totalAmount)
 
-    // Store the new budget, or update the existing one
     const result = await pool.query(
       `INSERT INTO event_budgets (event_id, total_amount)
        VALUES ($1, $2)
@@ -68,7 +113,7 @@ router.put('/', async (req, res) => {
          total_amount = EXCLUDED.total_amount,
          updated_at = CURRENT_TIMESTAMP
        RETURNING *`,
-      [TEST_EVENT_ID, amount]
+      [eventId, amount]
     )
 
     res.json({
@@ -83,10 +128,15 @@ router.put('/', async (req, res) => {
   }
 })
 
-// Add a participant to the budget split
-router.post('/participants', async (req, res) => {
+// POST: Add a participant to an event's budget split
+router.post('/:eventId/participants', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
     const { name } = req.body || {}
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
 
     if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({
@@ -94,11 +144,19 @@ router.post('/participants', async (req, res) => {
       })
     }
 
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const result = await pool.query(
       `INSERT INTO budget_participants (event_id, name)
        VALUES ($1, $2)
        RETURNING *`,
-      [TEST_EVENT_ID, name.trim()]
+      [eventId, name.trim()]
     )
 
     res.status(201).json(result.rows[0])
@@ -110,11 +168,16 @@ router.post('/participants', async (req, res) => {
   }
 })
 
-// Include or exclude a participant from the split
-router.put('/participants/:id', async (req, res) => {
+// PUT: Include or exclude a participant from the split
+router.put('/:eventId/participants/:id', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
     const participantId = Number(req.params.id)
     const { included } = req.body || {}
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
 
     if (!Number.isInteger(participantId) || participantId < 1) {
       return res.status(400).json({
@@ -128,12 +191,20 @@ router.put('/participants/:id', async (req, res) => {
       })
     }
 
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const result = await pool.query(
       `UPDATE budget_participants
        SET included = $1
        WHERE id = $2 AND event_id = $3
        RETURNING *`,
-      [included, participantId, TEST_EVENT_ID]
+      [included, participantId, eventId]
     )
 
     if (result.rows.length === 0) {
@@ -151,10 +222,15 @@ router.put('/participants/:id', async (req, res) => {
   }
 })
 
-// Delete a participant
-router.delete('/participants/:id', async (req, res) => {
+// DELETE: Remove a participant from an event's budget split
+router.delete('/:eventId/participants/:id', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
     const participantId = Number(req.params.id)
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
 
     if (!Number.isInteger(participantId) || participantId < 1) {
       return res.status(400).json({
@@ -162,11 +238,19 @@ router.delete('/participants/:id', async (req, res) => {
       })
     }
 
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const result = await pool.query(
       `DELETE FROM budget_participants
        WHERE id = $1 AND event_id = $2
        RETURNING *`,
-      [participantId, TEST_EVENT_ID]
+      [participantId, eventId]
     )
 
     if (result.rows.length === 0) {

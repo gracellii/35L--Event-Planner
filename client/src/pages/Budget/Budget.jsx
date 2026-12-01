@@ -1,39 +1,37 @@
 
 import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import './Budget.css'
 
 function Budget() {
-  // Store the saved total budget
+  const { id: eventId } = useParams()
+  const budgetUrl = `/api/budget/${eventId}`
+
   const [totalAmount, setTotalAmount] = useState(0)
-
-  // Store the amount currently being entered
   const [budgetInput, setBudgetInput] = useState('')
-
-  // Store participants
   const [participants, setParticipants] = useState([])
-
-  // Store the new participant's name
   const [newParticipant, setNewParticipant] = useState('')
-
-  // Store error and success messages
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  // Load the budget and participants when the page opens
+  // Load the budget and participants for this event
   useEffect(() => {
     async function loadBudget() {
       try {
-        const response = await fetch('/api/budget')
-
-        if (!response.ok) {
-          throw new Error('Failed to load budget')
-        }
+        const response = await fetch(budgetUrl, {
+          credentials: 'include'
+        })
 
         const data = await response.json()
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to load budget.')
+        }
 
         setTotalAmount(data.totalAmount)
         setBudgetInput(String(data.totalAmount))
         setParticipants(data.participants)
+        setError('')
       } catch (error) {
         console.error('Error loading budget:', error)
         setError('Could not load the budget. Please try again.')
@@ -41,7 +39,7 @@ function Budget() {
     }
 
     loadBudget()
-  }, [])
+  }, [budgetUrl])
 
   // Save the total budget
   async function saveBudget(event) {
@@ -49,7 +47,6 @@ function Budget() {
 
     const amount = Number(budgetInput)
 
-    // Validate before sending to the server
     if (
       budgetInput.trim() === '' ||
       !Number.isFinite(amount) ||
@@ -61,8 +58,9 @@ function Budget() {
     }
 
     try {
-      const response = await fetch('/api/budget', {
+      const response = await fetch(budgetUrl, {
         method: 'PUT',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -74,10 +72,9 @@ function Budget() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to save budget')
+        throw new Error(data.message || 'Failed to save budget.')
       }
 
-      // Update the saved amount only after the server confirms
       setTotalAmount(data.totalAmount)
       setBudgetInput(String(data.totalAmount))
       setError('')
@@ -95,12 +92,14 @@ function Budget() {
 
     if (!newParticipant.trim()) {
       setError('Please enter a participant name.')
+      setSuccess('')
       return
     }
 
     try {
-      const response = await fetch('/api/budget/participants', {
+      const response = await fetch(`${budgetUrl}/participants`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -112,7 +111,7 @@ function Budget() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to add participant')
+        throw new Error(data.message || 'Failed to add participant.')
       }
 
       setParticipants(previous => [...previous, data])
@@ -122,6 +121,7 @@ function Budget() {
     } catch (error) {
       console.error('Error adding participant:', error)
       setError(error.message)
+      setSuccess('')
     }
   }
 
@@ -132,20 +132,24 @@ function Budget() {
     if (!participant) return
 
     try {
-      const response = await fetch(`/api/budget/participants/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          included: !participant.included
-        })
-      })
+      const response = await fetch(
+        `${budgetUrl}/participants/${id}`,
+        {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            included: !participant.included
+          })
+        }
+      )
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to update participant')
+        throw new Error(data.message || 'Failed to update participant.')
       }
 
       setParticipants(previous =>
@@ -159,20 +163,25 @@ function Budget() {
     } catch (error) {
       console.error('Error updating participant:', error)
       setError(error.message)
+      setSuccess('')
     }
   }
 
   // Delete a participant
   async function deleteParticipant(id) {
     try {
-      const response = await fetch(`/api/budget/participants/${id}`, {
-        method: 'DELETE'
-      })
+      const response = await fetch(
+        `${budgetUrl}/participants/${id}`,
+        {
+          method: 'DELETE',
+          credentials: 'include'
+        }
+      )
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to delete participant')
+        throw new Error(data.message || 'Failed to delete participant.')
       }
 
       setParticipants(previous =>
@@ -184,6 +193,7 @@ function Budget() {
     } catch (error) {
       console.error('Error deleting participant:', error)
       setError(error.message)
+      setSuccess('')
     }
   }
 
@@ -337,9 +347,7 @@ function Budget() {
 
           <div>
             <span>Contribution Per Person</span>
-            <strong>
-              {formatCurrency(perPersonAmount)}
-            </strong>
+            <strong>{formatCurrency(perPersonAmount)}</strong>
           </div>
         </div>
 
