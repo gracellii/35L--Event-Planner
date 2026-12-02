@@ -217,8 +217,9 @@ sequenceDiagram
 ```
 ### Class Diagram
 #### Design decision: how users connect to events
-How users and events are connected, and the design we chose over the original schema.
-Rejected: one owner column. Grace's original schema linked each event to a single `user_id`, so only one person could plan an event and there were no roles.
+These class diagrams describe the relationships between users and events. The first diagram is the original structure, which we used as a base at the beginning of the project. The second diagram shows the more developed design we chose over the original schema.
+
+Our initial design, which was later rejected, had one owner column. One event was linked to one `user_id`, so only one person could plan an event. This design did not have any host or collaborator roles.
 
 ```mermaid
 classDiagram
@@ -236,7 +237,7 @@ classDiagram
     User "1" -- "0..*" Event : owns
 ```
 
-Chosen: `event_members` join table with a role. A user can belong to many events, and an event can have many members, each with a role. Every event route except the supply list checks membership through `event_members`.
+The chosen design combined tables with roles in `event_members.` This allowed events to have many members and each user to have a specified role. The expanded design was crucial for nearly every event route, including the budget, planning tasks, invitations, and more. Each feature needed to check users' membership through the `event_members` table.
 
 ```mermaid
 classDiagram
