@@ -68,7 +68,7 @@ CREATE TABLE budget_participants (
 
 
 -- Event Budgets table
-CREATE TABLE IF NOT EXISTS event_budgets (
+CREATE TABLE event_budgets (
     event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
     total_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS event_budgets (
 );
 
 -- Event Expenses table
-CREATE TABLE IF NOT EXISTS event_expenses (
+CREATE TABLE event_expenses (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,

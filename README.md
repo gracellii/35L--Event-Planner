@@ -172,51 +172,19 @@ The app uses the Pastel Pass design (purple, pastel blue and gold, with the Unbo
 This sequence diagram shows the user's flow through login, event creation, itinerary management, and logout.
 
 ```mermaid
+
 sequenceDiagram
-    actor User
-    participant UI as React Frontend
-    participant API as Express Backend
-    participant DB as PostgreSQL
+    participant user_1 as user_1: User
+    participant ui as ui: ItineraryPage
+    participant server as server: ItineraryRoute
+    participant db as db: PostgreSQL
 
-    User->>UI: Enter login credentials
-    UI->>API: POST /api/auth/login
-    API->>DB: Verify user credentials
-    DB-->>API: User account
-    API-->>UI: Login success and session cookie
-    UI-->>User: Open event dashboard
-
-    UI->>API: GET /api/events
-    API->>DB: Retrieve user's events
-    DB-->>API: Event records
-    API-->>UI: Event list
-    UI-->>User: Display dashboard
-
-    User->>UI: Create a new event
-    UI->>API: POST /api/events
-    API->>DB: Insert new event
-    DB-->>API: Created event
-    API-->>UI: Event details
-    UI-->>User: Open event page
-
-    User->>UI: Open and interact with itinerary
-    UI->>API: GET /api/events/:eventId/itinerary
-    API->>DB: Retrieve event itinerary
-    DB-->>API: Itinerary items
-    API-->>UI: Itinerary data
-    UI-->>User: Display itinerary
-
-    User->>UI: Add or edit itinerary item
-    UI->>API: POST or PUT /api/events/:eventId/itinerary
-    API->>DB: Save itinerary changes
-    DB-->>API: Updated itinerary
-    API-->>UI: Updated itinerary data
-    UI-->>User: Refresh itinerary
-
-    User->>UI: Log out
-    UI->>API: POST /api/auth/logout
-    API->>API: Clear session cookie
-    API-->>UI: Logout success
-    UI-->>User: Return to login page
+    user_1->>ui: Edit itinerary item
+    ui->>server: PUT itinerary update
+    server->>db: Update itinerary record
+    db-->>server: Updated record
+    server-->>ui: Response with updated item
+    ui-->>user_1: Display updated itinerary
 ```
 
 ## Team
