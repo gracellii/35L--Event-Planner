@@ -1,3 +1,5 @@
+/* [GenAI Use] Prompt: "Role: Front-end developer proficient in React and modern vanilla CSS. Context: I'm building a React event-planning app with a pastel design. Attached is our approved design (PDF) with three screens: Log in (Story 1: account registration and login), Your events dashboard (Story 2: event workspace creation), and the Event page (Stories 3 to 8: planning team, itinerary, checklist, budget, supplies, RSVPs). Use the colors and fonts from the design. Events show as tickets: gold date stubs on the dashboard, a light blue countdown stub on the event page. Task: Implement the design as (1) one global CSS file for all three screens, (2) an icons.jsx file of React line icons for the six event-page sections plus "add" and "back" icons, and a ticket-shaped logo, and (3) a favicon.svg of the logo. Criteria: CSS variables in :root for colors, fonts, radii and shadows; tickets with a dashed tear line and half-circle punch cutouts; pill buttons, form fields with error states, alerts, cards, chips; visible focus outlines, 44px touch targets, a mobile layout under 640px; icons on a 24x24 grid that take a size prop, use currentColor and are hidden from screen readers; plain CSS, no frameworks or icon libraries."
+   [GenAI Use] LLM Response Start */
 /* Pastel Pass theme. Colors, fonts and sizes are set here. */
 :root {
   /* colors */
@@ -411,3 +413,5 @@ a:hover { color: var(--link-hover); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+/* [GenAI Use] LLM Response End
+   [GenAI Use] Reflection: I set the palette, fonts and ticket design in the mockup before prompting, then checked the generated CSS against its three screens. I mapped the older variable names (--text, --accent, ...) onto the theme so Grace's and Natalie's pages switched to the new look without being edited, and later shortened the comments, moved the AuthShell ticket styles in from inline styles, removed unused variables and added .search-bar myself. I kept one shared CSS file so every page uses the same variables, and a theme change only has to be made in one place. */
