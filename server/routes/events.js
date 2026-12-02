@@ -68,6 +68,7 @@ router.post('/', async (req, res) => {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
+
     const created = await client.query(
       `INSERT INTO events (user_id, name, description, location, event_date, start_time, end_time)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -79,6 +80,21 @@ router.post('/', async (req, res) => {
       `INSERT INTO event_members (event_id, user_id, role) VALUES ($1, $2, 'host')`,
       [eventId, req.user.id]
     )
+    //four default categories
+    const defaultCategories = [
+      'Equipment',
+      'Food/Drink',
+      'Decorations',
+      'Other'
+    ]
+    for (const category of defaultCategories) {
+      await client.query(
+        `INSERT INTO categories (event_id, name)
+        VALUES ($1, $2)`,
+        [eventId, category]
+      )
+    }
+
     await client.query('COMMIT')
     res.status(201).json({ event: { id: eventId, ...value, role: 'host' } })
   } catch (error) {

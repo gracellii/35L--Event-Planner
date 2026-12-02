@@ -1,8 +1,11 @@
 //supply list page
 import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import './SupplyList.css'
 
 function SupplyList() {
+  const { id: eventId } = useParams()
+  
   //store categories 
   const [categories, setCategories] = useState([])
 
@@ -11,7 +14,7 @@ function SupplyList() {
   //connect to databse, load supplies and categories when page opens
   useEffect(() => {
     // Load supplies
-    fetch('/api/supplies')
+    fetch(`/api/events/${eventId}/supplies`)
       .then(response => {
         if (!response.ok) {
           throw new Error('Failed to load supplies')
@@ -30,7 +33,7 @@ function SupplyList() {
       })
 
     // Load categories
-    fetch('/api/categories')
+    fetch(`/api/events/${eventId}/categories`)
       .then(response => {
         if (!response.ok) {
           throw new Error('Failed to load categories')
@@ -45,12 +48,12 @@ function SupplyList() {
       .catch(error => {
         console.error('Error loading categories:', error)
       })
-  }, [])
+  }, [eventId])
 
   //new supply form state
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState(1)
-  const [category, setCategory] = useState('Equipment')
+  const [category, setCategory] = useState('')
 
   //add new category state
   const [newCategory, setNewCategory] = useState('')
@@ -72,7 +75,7 @@ function SupplyList() {
     if (!name.trim()) return
 
     try {
-      const response = await fetch('/api/supplies', {
+      const response = await fetch(`/api/events/${eventId}/supplies`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -121,7 +124,7 @@ function SupplyList() {
 
     if (alreadyExists) return
     try {
-      const response = await fetch('/api/categories', {
+      const response = await fetch(`/api/events/${eventId}/categories`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -154,7 +157,6 @@ function SupplyList() {
     }
   }
   
-
   //mark supply as done
   async function toggleSupply(id) {
     //find supply to update
@@ -165,7 +167,7 @@ function SupplyList() {
     const updatedCompleted = !supply.completed
 
     try {
-      const response = await fetch(`/api/supplies/${id}`, {
+      const response = await fetch(`/api/events/${eventId}/supplies/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -216,7 +218,7 @@ function SupplyList() {
     if (!supply) return
 
     try {
-      const response = await fetch(`/api/supplies/${id}`, {
+      const response = await fetch(`/api/events/${eventId}/supplies/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -282,7 +284,7 @@ function SupplyList() {
     }
 
     try {
-      const response = await fetch(`/api/supplies/${id}`, {
+      const response = await fetch(`/api/events/${eventId}/supplies/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -322,7 +324,7 @@ function SupplyList() {
   //delete supply (from databse)
   async function deleteSupply(id) {
     try {
-      const response = await fetch(`/api/supplies/${id}`, {
+      const response = await fetch(`/api/events/${eventId}/supplies/${id}`, {
         method: 'DELETE'
       })
 
@@ -354,7 +356,7 @@ function SupplyList() {
     if (!confirmed) return
 
     try {
-      const response = await fetch(`/api/categories/${category.id}`, {
+      const response = await fetch(`/api/events/${eventId}/categories/${category.id}`, {
         method: 'DELETE'
       })
 
