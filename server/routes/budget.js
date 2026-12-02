@@ -271,4 +271,222 @@ router.delete('/:eventId/participants/:id', async (req, res) => {
   }
 })
 
+// GET: Retrieve expenses for an event
+router.get('/:eventId/expenses', async (req, res) => {
+  try {
+    const eventId = Number(req.params.eventId)
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
+
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
+    const expensesResult = await pool.query(
+      `SELECT *
+       FROM event_expenses
+       WHERE event_id = $1
+       ORDER BY id DESC`,
+      [eventId]
+    )
+
+    const totalResult = await pool.query(
+      `SELECT COALESCE(SUM(amount), 0) AS total
+       FROM event_expenses
+       WHERE event_id = $1`,
+      [eventId]
+    )
+
+    res.json({
+      expenses: expensesResult.rows,
+      expenseTotal: Number(totalResult.rows[0].total)
+    })
+  } catch (error) {
+    console.error('Error retrieving expenses:', error)
+    res.status(500).json({
+      message: 'Failed to retrieve expenses.'
+    })
+  }
+})
+
+// POST: Add an expense
+router.post('/:eventId/expenses', async (req, res) => {
+  try {
+    const eventId = Number(req.params.eventId)
+    const { name, amount } = req.body || {}
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
+
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({
+        message: 'Expense name is required.'
+      })
+    }
+
+    if (
+      amount === '' ||
+      amount === null ||
+      amount === undefined ||
+      typeof amount === 'boolean' ||
+      !Number.isFinite(Number(amount)) ||
+      Number(amount) < 0
+    ) {
+      return res.status(400).json({
+        message: 'Expense amount must be a valid, non-negative number.'
+      })
+    }
+
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
+    const result = await pool.query(
+      `INSERT INTO event_expenses (event_id, name, amount)
+       VALUES ($1, $2, $3)
+       RETURNING *`,
+      [eventId, name.trim(), Number(amount)]
+    )
+
+    res.status(201).json(result.rows[0])
+  } catch (error) {
+    console.error('Error adding expense:', error)
+    res.status(500).json({
+      message: 'Failed to add expense.'
+    })
+  }
+})
+
+// PUT: Update an expense's name, amount, and paid status
+router.put('/:eventId/expenses/:id', async (req, res) => {
+  try {
+    const eventId = Number(req.params.eventId)
+    const expenseId = Number(req.params.id)
+    const { name, amount, isPaid } = req.body || {}
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
+
+    if (!Number.isInteger(expenseId) || expenseId < 1) {
+      return res.status(400).json({ message: 'Invalid expense ID.' })
+    }
+
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({
+        message: 'Expense name is required.'
+      })
+    }
+
+    if (
+      amount === '' ||
+      amount === null ||
+      amount === undefined ||
+      typeof amount === 'boolean' ||
+      !Number.isFinite(Number(amount)) ||
+      Number(amount) < 0
+    ) {
+      return res.status(400).json({
+        message: 'Expense amount must be a valid, non-negative number.'
+      })
+    }
+
+    if (typeof isPaid !== 'boolean') {
+      return res.status(400).json({
+        message: 'Paid status must be true or false.'
+      })
+    }
+
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
+    const result = await pool.query(
+      `UPDATE event_expenses
+       SET name = $1,
+           amount = $2,
+           is_paid = $3,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $4 AND event_id = $5
+       RETURNING *`,
+      [name.trim(), Number(amount), isPaid, expenseId, eventId]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: 'Expense not found.'
+      })
+    }
+
+    res.json(result.rows[0])
+  } catch (error) {
+    console.error('Error updating expense:', error)
+    res.status(500).json({
+      message: 'Failed to update expense.'
+    })
+  }
+})
+
+// DELETE: Remove an expense
+router.delete('/:eventId/expenses/:id', async (req, res) => {
+  try {
+    const eventId = Number(req.params.eventId)
+    const expenseId = Number(req.params.id)
+
+    if (!validEventId(eventId)) {
+      return res.status(400).json({ message: 'Invalid event ID.' })
+    }
+
+    if (!Number.isInteger(expenseId) || expenseId < 1) {
+      return res.status(400).json({ message: 'Invalid expense ID.' })
+    }
+
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
+    const result = await pool.query(
+      `DELETE FROM event_expenses
+       WHERE id = $1 AND event_id = $2
+       RETURNING *`,
+      [expenseId, eventId]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: 'Expense not found.'
+      })
+    }
+
+    res.json({
+      message: 'Expense deleted successfully.',
+      expense: result.rows[0]
+    })
+  } catch (error) {
+    console.error('Error deleting expense:', error)
+    res.status(500).json({
+      message: 'Failed to delete expense.'
+    })
+  }
+})
+
 module.exports = router
