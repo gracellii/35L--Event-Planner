@@ -180,7 +180,7 @@ sequenceDiagram
     participant db as db: PostgreSQL
 
     user_1->>ui: Edit itinerary item
-    ui->>server: PUT itinerary update
+    ui->>server: PUT /api/itinerary/{eventId}/{id}
     server->>db: Update itinerary record
     db-->>server: Updated record
     server-->>ui: Response with updated item
