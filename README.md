@@ -215,6 +215,54 @@ sequenceDiagram
     deactivate Server
     deactivate Client
 ```
+### Class Diagram
+#### Design decision: how users connect to events
+How users and events are connected, and the design we chose over the original schema.
+Rejected: one owner column. Grace's original schema linked each event to a single `user_id`, so only one person could plan an event and there were no roles.
+
+```mermaid
+classDiagram
+    direction LR
+    class User {
+        +int id PK
+        +string email UNIQUE
+        +string name
+    }
+    class Event {
+        +int id PK
+        +int user_id FK owner
+        +string name
+    }
+    User "1" -- "0..*" Event : owns
+```
+
+Chosen: `event_members` join table with a role. A user can belong to many events, and an event can have many members, each with a role. Every event route except the supply list checks membership through `event_members`.
+
+```mermaid
+classDiagram
+    direction LR
+    class User {
+        +int id PK
+        +string email UNIQUE
+        +string name
+    }
+    class EventMember {
+        +int event_id PK FK
+        +int user_id PK FK
+        +string role
+    }
+    class Event {
+        +int id PK
+        +int user_id FK 
+        +string name
+    }
+    User "1" -- "0..*" EventMember
+    Event "1" -- "1..*" EventMember
+```
+
+This worked when Mark built invites: accepting an invite only adds a `'collaborator'` row to `event_members`, with no table changes.
+
+`events.user_id` is still saved as the creator for compatibility with Grace's schema, but access is decided only by `event_members`.
 
 ## Team
 
