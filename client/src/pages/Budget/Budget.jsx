@@ -1,39 +1,59 @@
 
 import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import './Budget.css'
 
 function Budget() {
-  // Store the saved total budget
+  const { id: eventId } = useParams()
+  const budgetUrl = `/api/budget/${eventId}`
+
   const [totalAmount, setTotalAmount] = useState(0)
-
-  // Store the amount currently being entered
   const [budgetInput, setBudgetInput] = useState('')
-
-  // Store participants
   const [participants, setParticipants] = useState([])
-
-  // Store the new participant's name
   const [newParticipant, setNewParticipant] = useState('')
 
-  // Store error and success messages
+  const [expenses, setExpenses] = useState([])
+  const [expenseName, setExpenseName] = useState('')
+  const [expenseAmount, setExpenseAmount] = useState('')
+  const [editingExpenseId, setEditingExpenseId] = useState(null)
+  const [editExpenseName, setEditExpenseName] = useState('')
+  const [editExpenseAmount, setEditExpenseAmount] = useState('')
+
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  // Load the budget and participants when the page opens
+  // Load this event's budget, participants, and expenses
   useEffect(() => {
     async function loadBudget() {
       try {
-        const response = await fetch('/api/budget')
-
-        if (!response.ok) {
-          throw new Error('Failed to load budget')
-        }
+        const response = await fetch(budgetUrl, {
+          credentials: 'include'
+        })
 
         const data = await response.json()
 
-        setTotalAmount(data.totalAmount)
-        setBudgetInput(String(data.totalAmount))
-        setParticipants(data.participants)
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to load budget.')
+        }
+
+        setTotalAmount(Number(data.totalAmount) || 0)
+        setBudgetInput(String(data.totalAmount ?? 0))
+        setParticipants(data.participants || [])
+
+        const expenseResponse = await fetch(`${budgetUrl}/expenses`, {
+          credentials: 'include'
+        })
+
+        const expenseData = await expenseResponse.json()
+
+        if (!expenseResponse.ok) {
+          throw new Error(
+            expenseData.message || 'Failed to load expenses.'
+          )
+        }
+
+        setExpenses(expenseData.expenses || [])
+        setError('')
       } catch (error) {
         console.error('Error loading budget:', error)
         setError('Could not load the budget. Please try again.')
@@ -41,7 +61,7 @@ function Budget() {
     }
 
     loadBudget()
-  }, [])
+  }, [budgetUrl])
 
   // Save the total budget
   async function saveBudget(event) {
@@ -49,7 +69,6 @@ function Budget() {
 
     const amount = Number(budgetInput)
 
-    // Validate before sending to the server
     if (
       budgetInput.trim() === '' ||
       !Number.isFinite(amount) ||
@@ -61,8 +80,9 @@ function Budget() {
     }
 
     try {
-      const response = await fetch('/api/budget', {
+      const response = await fetch(budgetUrl, {
         method: 'PUT',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -74,11 +94,10 @@ function Budget() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to save budget')
+        throw new Error(data.message || 'Failed to save budget.')
       }
 
-      // Update the saved amount only after the server confirms
-      setTotalAmount(data.totalAmount)
+      setTotalAmount(Number(data.totalAmount))
       setBudgetInput(String(data.totalAmount))
       setError('')
       setSuccess('Budget saved successfully!')
@@ -95,12 +114,14 @@ function Budget() {
 
     if (!newParticipant.trim()) {
       setError('Please enter a participant name.')
+      setSuccess('')
       return
     }
 
     try {
-      const response = await fetch('/api/budget/participants', {
+      const response = await fetch(`${budgetUrl}/participants`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -112,7 +133,7 @@ function Budget() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to add participant')
+        throw new Error(data.message || 'Failed to add participant.')
       }
 
       setParticipants(previous => [...previous, data])
@@ -122,30 +143,35 @@ function Budget() {
     } catch (error) {
       console.error('Error adding participant:', error)
       setError(error.message)
+      setSuccess('')
     }
   }
 
-  // Toggle whether a participant is included in the split
+  // Toggle participant inclusion
   async function toggleParticipant(id) {
     const participant = participants.find(person => person.id === id)
 
     if (!participant) return
 
     try {
-      const response = await fetch(`/api/budget/participants/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          included: !participant.included
-        })
-      })
+      const response = await fetch(
+        `${budgetUrl}/participants/${id}`,
+        {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            included: !participant.included
+          })
+        }
+      )
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to update participant')
+        throw new Error(data.message || 'Failed to update participant.')
       }
 
       setParticipants(previous =>
@@ -159,20 +185,25 @@ function Budget() {
     } catch (error) {
       console.error('Error updating participant:', error)
       setError(error.message)
+      setSuccess('')
     }
   }
 
   // Delete a participant
   async function deleteParticipant(id) {
     try {
-      const response = await fetch(`/api/budget/participants/${id}`, {
-        method: 'DELETE'
-      })
+      const response = await fetch(
+        `${budgetUrl}/participants/${id}`,
+        {
+          method: 'DELETE',
+          credentials: 'include'
+        }
+      )
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to delete participant')
+        throw new Error(data.message || 'Failed to delete participant.')
       }
 
       setParticipants(previous =>
@@ -184,10 +215,209 @@ function Budget() {
     } catch (error) {
       console.error('Error deleting participant:', error)
       setError(error.message)
+      setSuccess('')
     }
   }
 
-  // Calculate the split using only included participants
+  // Add an expense
+  async function addExpense(event) {
+    event.preventDefault()
+
+    const amount = Number(expenseAmount)
+
+    if (
+      !expenseName.trim() ||
+      expenseAmount.trim() === '' ||
+      !Number.isFinite(amount) ||
+      amount < 0
+    ) {
+      setError('Enter an expense name and a valid amount.')
+      setSuccess('')
+      return
+    }
+
+    try {
+      const response = await fetch(`${budgetUrl}/expenses`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: expenseName.trim(),
+          amount
+        })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to add expense.')
+      }
+
+      setExpenses(previous => [data, ...previous])
+      setExpenseName('')
+      setExpenseAmount('')
+      setError('')
+      setSuccess('Expense added successfully!')
+    } catch (error) {
+      console.error('Error adding expense:', error)
+      setError(error.message)
+      setSuccess('')
+    }
+  }
+
+  // Begin editing an expense
+  function startEditing(expense) {
+    setEditingExpenseId(expense.id)
+    setEditExpenseName(expense.name)
+    setEditExpenseAmount(String(expense.amount))
+    setError('')
+    setSuccess('')
+  }
+
+  // Cancel editing
+  function cancelEditing() {
+    setEditingExpenseId(null)
+    setEditExpenseName('')
+    setEditExpenseAmount('')
+  }
+
+  // Save changes to an expense
+  async function saveExpenseEdit(event, expense) {
+    event.preventDefault()
+
+    const amount = Number(editExpenseAmount)
+
+    if (
+      !editExpenseName.trim() ||
+      editExpenseAmount.trim() === '' ||
+      !Number.isFinite(amount) ||
+      amount < 0
+    ) {
+      setError('Enter an expense name and a valid amount.')
+      setSuccess('')
+      return
+    }
+
+    try {
+      const response = await fetch(
+        `${budgetUrl}/expenses/${expense.id}`,
+        {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: editExpenseName.trim(),
+            amount,
+            isPaid: expense.is_paid
+          })
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to update expense.')
+      }
+
+      setExpenses(previous =>
+        previous.map(item =>
+          item.id === expense.id ? data : item
+        )
+      )
+
+      cancelEditing()
+      setError('')
+      setSuccess('Expense updated successfully!')
+    } catch (error) {
+      console.error('Error updating expense:', error)
+      setError(error.message)
+      setSuccess('')
+    }
+  }
+
+  // Toggle paid status
+  async function toggleExpensePaid(expense) {
+    try {
+      const response = await fetch(
+        `${budgetUrl}/expenses/${expense.id}`,
+        {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: expense.name,
+            amount: Number(expense.amount),
+            isPaid: !expense.is_paid
+          })
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to update payment status.')
+      }
+
+      setExpenses(previous =>
+        previous.map(item =>
+          item.id === expense.id ? data : item
+        )
+      )
+
+      setError('')
+      setSuccess('')
+    } catch (error) {
+      console.error('Error updating payment status:', error)
+      setError(error.message)
+      setSuccess('')
+    }
+  }
+
+  // Delete an expense
+  async function deleteExpense(id) {
+    try {
+      const response = await fetch(
+        `${budgetUrl}/expenses/${id}`,
+        {
+          method: 'DELETE',
+          credentials: 'include'
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to delete expense.')
+      }
+
+      setExpenses(previous =>
+        previous.filter(expense => expense.id !== id)
+      )
+
+      setError('')
+      setSuccess('Expense deleted.')
+    } catch (error) {
+      console.error('Error deleting expense:', error)
+      setError(error.message)
+      setSuccess('')
+    }
+  }
+
+  // Calculate expense totals and remaining budget
+  const expenseTotal = expenses.reduce(
+    (sum, expense) => sum + Number(expense.amount),
+    0
+  )
+
+  const remainingBudget = totalAmount - expenseTotal
+
+  // Calculate the split using included participants
   const includedParticipants = participants.filter(
     person => person.included
   )
@@ -255,6 +485,149 @@ function Budget() {
         <div className="total-budget-display">
           <span>Current saved budget</span>
           <strong>{formatCurrency(totalAmount)}</strong>
+        </div>
+      </section>
+
+      {/* Expense summary */}
+      <section className="budget-card">
+        <h2>Expense Summary</h2>
+
+        <div className="expense-summary">
+          <div>
+            <span>Budget Limit</span>
+            <strong>{formatCurrency(totalAmount)}</strong>
+          </div>
+
+          <div>
+            <span>Total Expenses</span>
+            <strong>{formatCurrency(expenseTotal)}</strong>
+          </div>
+
+          <div>
+            <span>
+              {remainingBudget < 0 ? 'Over Budget' : 'Remaining Budget'}
+            </span>
+            <strong className={remainingBudget < 0 ? 'over-budget' : ''}>
+              {formatCurrency(Math.abs(remainingBudget))}
+              {remainingBudget < 0 ? ' over' : ''}
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      {/* Add and manage expenses */}
+      <section className="budget-card">
+        <h2>Expenses</h2>
+
+        <form onSubmit={addExpense} className="expense-form">
+          <input
+            type="text"
+            value={expenseName}
+            onChange={event => setExpenseName(event.target.value)}
+            placeholder="Expense name (e.g. Decorations)"
+            aria-label="Expense name"
+          />
+
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={expenseAmount}
+            onChange={event => setExpenseAmount(event.target.value)}
+            placeholder="Amount ($)"
+            aria-label="Expense amount"
+          />
+
+          <button type="submit" className="budget-button">
+            Add Expense
+          </button>
+        </form>
+
+        <div className="expense-list">
+          {expenses.length === 0 ? (
+            <p className="empty-budget">
+              No expenses added yet.
+            </p>
+          ) : (
+            expenses.map(expense => (
+              <div className="expense-row" key={expense.id}>
+                {editingExpenseId === expense.id ? (
+                  <form
+                    className="expense-edit-form"
+                    onSubmit={event => saveExpenseEdit(event, expense)}
+                  >
+                    <input
+                      type="text"
+                      value={editExpenseName}
+                      onChange={event =>
+                        setEditExpenseName(event.target.value)
+                      }
+                      aria-label="Edit expense name"
+                    />
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={editExpenseAmount}
+                      onChange={event =>
+                        setEditExpenseAmount(event.target.value)
+                      }
+                      aria-label="Edit expense amount"
+                    />
+
+                    <div className="expense-actions">
+                      <button type="submit" className="budget-button">
+                        Save
+                      </button>
+
+                      <button
+                        type="button"
+                        className="remove-participant-button"
+                        onClick={cancelEditing}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="expense-details">
+                      <strong>{expense.name}</strong>
+                      <span>{formatCurrency(Number(expense.amount))}</span>
+                    </div>
+
+                    <div className="expense-actions">
+                      <label className="expense-paid-label">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(expense.is_paid)}
+                          onChange={() => toggleExpensePaid(expense)}
+                        />
+                        Paid
+                      </label>
+
+                      <button
+                        type="button"
+                        className="remove-participant-button"
+                        onClick={() => startEditing(expense)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="remove-participant-button"
+                        onClick={() => deleteExpense(expense.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))
+          )}
         </div>
       </section>
 
@@ -337,9 +710,7 @@ function Budget() {
 
           <div>
             <span>Contribution Per Person</span>
-            <strong>
-              {formatCurrency(perPersonAmount)}
-            </strong>
+            <strong>{formatCurrency(perPersonAmount)}</strong>
           </div>
         </div>
 

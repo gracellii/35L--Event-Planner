@@ -2,24 +2,51 @@
 const express = require('express')
 const router = express.Router()
 
-// Connect to PostgreSQL
 const pool = require('../db')
+const { requireAuth } = require('../middleware/auth')
 
-// Temporary event ID, following your Supply List convention
-const TEST_EVENT_ID = 1
+// All planning task routes require login
+router.use(requireAuth)
 
-// GET: Retrieve all planning tasks for the event
-router.get('/', async (req, res) => {
+// Check that the logged-in user belongs to this event
+async function checkEventMembership(eventId, userId) {
+  const result = await pool.query(
+    `SELECT 1
+     FROM event_members
+     WHERE event_id = $1 AND user_id = $2`,
+    [eventId, userId]
+  )
+
+  return result.rows.length > 0
+}
+
+// GET: Retrieve all planning tasks for a specific event
+router.get('/:eventId', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
+
+    if (!Number.isInteger(eventId) || eventId < 1) {
+      return res.status(400).json({
+        message: 'Invalid event ID.'
+      })
+    }
+
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const result = await pool.query(
       `SELECT * FROM planning_tasks
        WHERE event_id = $1
        ORDER BY created_at ASC, id ASC`,
-      [TEST_EVENT_ID]
+      [eventId]
     )
 
     res.json(result.rows)
-
   } catch (error) {
     console.error('Error retrieving planning tasks:', error)
     res.status(500).json({
@@ -28,31 +55,40 @@ router.get('/', async (req, res) => {
   }
 })
 
-// POST: Create a new planning task
-router.post('/', async (req, res) => {
+// POST: Create a new planning task for a specific event
+router.post('/:eventId', async (req, res) => {
   try {
-    const { title } = req.body
+    const eventId = Number(req.params.eventId)
+    const { title } = req.body || {}
 
-    // Validate task title
+    if (!Number.isInteger(eventId) || eventId < 1) {
+      return res.status(400).json({
+        message: 'Invalid event ID.'
+      })
+    }
+
     if (typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({
         message: 'Task title is required.'
       })
     }
 
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const result = await pool.query(
-      `INSERT INTO planning_tasks
-       (event_id, title)
+      `INSERT INTO planning_tasks (event_id, title)
        VALUES ($1, $2)
        RETURNING *`,
-      [
-        TEST_EVENT_ID,
-        title.trim()
-      ]
+      [eventId, title.trim()]
     )
 
     res.status(201).json(result.rows[0])
-
   } catch (error) {
     console.error('Error adding planning task:', error)
     res.status(500).json({
@@ -61,12 +97,18 @@ router.post('/', async (req, res) => {
   }
 })
 
-
 // PUT: Update a planning task's title or completion status
-router.put('/:id', async (req, res) => {
+router.put('/:eventId/:id', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
     const taskId = Number(req.params.id)
     const { title, completed } = req.body || {}
+
+    if (!Number.isInteger(eventId) || eventId < 1) {
+      return res.status(400).json({
+        message: 'Invalid event ID.'
+      })
+    }
 
     if (!Number.isInteger(taskId) || taskId < 1) {
       return res.status(400).json({
@@ -74,10 +116,17 @@ router.put('/:id', async (req, res) => {
       })
     }
 
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const updates = []
     const values = []
 
-    // Update title if provided
     if (title !== undefined) {
       if (typeof title !== 'string' || !title.trim()) {
         return res.status(400).json({
@@ -89,7 +138,6 @@ router.put('/:id', async (req, res) => {
       updates.push(`title = $${values.length}`)
     }
 
-    // Update completion status if provided
     if (completed !== undefined) {
       if (typeof completed !== 'boolean') {
         return res.status(400).json({
@@ -101,14 +149,13 @@ router.put('/:id', async (req, res) => {
       updates.push(`completed = $${values.length}`)
     }
 
-    // Check that something was provided to update
     if (updates.length === 0) {
       return res.status(400).json({
         message: 'No valid fields provided to update.'
       })
     }
 
-    values.push(taskId, TEST_EVENT_ID)
+    values.push(taskId, eventId)
 
     const result = await pool.query(
       `UPDATE planning_tasks
@@ -126,7 +173,6 @@ router.put('/:id', async (req, res) => {
     }
 
     res.json(result.rows[0])
-
   } catch (error) {
     console.error('Error updating planning task:', error)
     res.status(500).json({
@@ -135,11 +181,17 @@ router.put('/:id', async (req, res) => {
   }
 })
 
-
-// DELETE: Remove a planning task
-router.delete('/:id', async (req, res) => {
+// DELETE: Remove a planning task from a specific event
+router.delete('/:eventId/:id', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
     const taskId = Number(req.params.id)
+
+    if (!Number.isInteger(eventId) || eventId < 1) {
+      return res.status(400).json({
+        message: 'Invalid event ID.'
+      })
+    }
 
     if (!Number.isInteger(taskId) || taskId < 1) {
       return res.status(400).json({
@@ -147,11 +199,19 @@ router.delete('/:id', async (req, res) => {
       })
     }
 
+    const isMember = await checkEventMembership(eventId, req.user.id)
+
+    if (!isMember) {
+      return res.status(403).json({
+        message: 'You do not have access to this event.'
+      })
+    }
+
     const result = await pool.query(
       `DELETE FROM planning_tasks
        WHERE id = $1 AND event_id = $2
        RETURNING *`,
-      [taskId, TEST_EVENT_ID]
+      [taskId, eventId]
     )
 
     if (result.rows.length === 0) {
@@ -164,7 +224,6 @@ router.delete('/:id', async (req, res) => {
       message: 'Planning task deleted successfully.',
       task: result.rows[0]
     })
-
   } catch (error) {
     console.error('Error deleting planning task:', error)
     res.status(500).json({
@@ -173,5 +232,4 @@ router.delete('/:id', async (req, res) => {
   }
 })
 
-// Export router
 module.exports = router
