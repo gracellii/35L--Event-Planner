@@ -1,3 +1,5 @@
+// [GenAI Use] Prompt: "Role: Front-end developer proficient in React and modern vanilla CSS. Context: I'm building a React event-planning app with a pastel design. Attached is our approved design (PDF) with three screens: Log in (Story 1: account registration and login), Your events dashboard (Story 2: event workspace creation), and the Event page (Stories 3 to 8: planning team, itinerary, checklist, budget, supplies, RSVPs). Use the colors and fonts from the design. Events show as tickets: gold date stubs on the dashboard, a light blue countdown stub on the event page. Task: Implement the design as (1) one global CSS file for all three screens, (2) an icons.jsx file of React line icons for the six event-page sections plus "add" and "back" icons, and a ticket-shaped logo, and (3) a favicon.svg of the logo. Criteria: CSS variables in :root for colors, fonts, radii and shadows; tickets with a dashed tear line and half-circle punch cutouts; pill buttons, form fields with error states, alerts, cards, chips; visible focus outlines, 44px touch targets, a mobile layout under 640px; icons on a 24x24 grid that take a size prop, use currentColor and are hidden from screen readers; plain CSS, no frameworks or icon libraries."
+// [GenAI Use] LLM Response Start
 // Line icons. They take a `size` and use the current text color.
 const base = (size) => ({
   width: size,
@@ -68,3 +70,5 @@ export const Logo = () => (
     <path d="M25 1h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-6v-6a4 4 0 0 0 0-8z" fill="var(--gold)" />
   </svg>
 )
+// [GenAI Use] LLM Response End
+// [GenAI Use] Reflection: I checked each icon against its section card on the event page (team for the planning team, clock for itinerary, checkbox for checklist, wallet for budget, box for supplies, envelope for RSVPs) and kept them as generated, only removing semicolons and shortening the header comment. I wanted a size prop and currentColor so the same icons work at different sizes, like PlusIcon on the "New event" button and BackIcon on the back links, and match the surrounding text color and theme; they're also hidden from screen readers with aria-hidden, since they're decorative next to text labels.
