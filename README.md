@@ -169,7 +169,7 @@ The app uses the Pastel Pass design (purple, pastel blue and gold, with the Unbo
 
 ### Sequence Diagram
 
-This sequence diagram shows the user's flow through login, event creation, itinerary management, and logout.
+This sequence diagram illustrates the interaction between the user interface, backend, and database when editing an existing itinerary item.
 
 ```mermaid
 
