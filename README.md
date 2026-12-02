@@ -354,18 +354,20 @@ sequenceDiagram
     API-->>UI: Expense result
     UI-->>User: Update expense total and remaining budget
 
-    %% Supply list and categories
-    User->>UI: Open supply list
-    UI->>API: GET /api/supplies
+   %% Supply list and categories
+    User->>UI: Open supply list for an event
+    UI->>UI: Get eventId from event route
+
+    UI->>API: GET /api/events/:eventId/supplies
     UI->>API: GET /api/categories
-    API->>DB: Retrieve supplies and categories
+    API->>DB: Retrieve supplies for eventId and categories
     DB-->>API: Supply and category records
     API-->>UI: Supply list and categories
     UI-->>User: Display supply list
 
     User->>UI: Add, edit, complete, or delete supply
-    UI->>API: POST, PUT, or DELETE /api/supplies
-    API->>DB: Modify supply for TEST_EVENT_ID
+    UI->>API: POST, PUT, or DELETE /api/events/:eventId/supplies
+    API->>DB: Modify supply for eventId
     DB-->>API: Updated supply
     API-->>UI: Supply result
     UI-->>User: Refresh supply list
