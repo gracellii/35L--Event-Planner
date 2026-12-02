@@ -168,100 +168,55 @@ The app uses the Pastel Pass design (purple, pastel blue and gold, with the Unbo
 ## Diagrams
 
 ### Sequence Diagram
+
+This sequence diagram shows the user's flow through login, event creation, itinerary management, and logout.
+
 ```mermaid
 sequenceDiagram
-    autonumber
-
     actor User
     participant UI as React Frontend
-    participant AuthState as AuthProvider
     participant API as Express Backend
-    participant Auth as Auth Middleware
     participant DB as PostgreSQL
 
-    %% Authentication and session
-    User->>UI: Open app
-    UI->>AuthState: Initialize authentication state
-    AuthState->>API: GET /api/auth/me
-    API->>Auth: Validate session cookie
-    Auth->>DB: Find logged-in user
-    DB-->>Auth: User record or no user
-    Auth-->>API: Authentication result
-    API-->>AuthState: User data or 401
-    AuthState-->>UI: Set user and loading state
+    User->>UI: Enter login credentials
+    UI->>API: POST /api/auth/login
+    API->>DB: Verify user credentials
+    DB-->>API: User account
+    API-->>UI: Login success and session cookie
+    UI-->>User: Open event dashboard
 
-    alt User is not logged in
-        User->>UI: Register or log in
-        UI->>API: POST /api/auth/register or /login
-        API->>DB: Create account or verify credentials
-        DB-->>API: Account result
-        API-->>UI: User data and session cookie
-        UI-->>User: Show dashboard
-    else User is logged in
-        UI-->>User: Show protected app
-    end
-
-    %% Dashboard and event workspaces
-    User->>UI: Open dashboard or search events
-    UI->>API: GET /api/events?q=search
-    API->>Auth: Verify session
-    Auth->>DB: Validate user
-    DB-->>Auth: User record
-    Auth-->>API: Authenticated user
-    API->>DB: Retrieve user's event memberships
-    DB-->>API: Matching events
+    UI->>API: GET /api/events
+    API->>DB: Retrieve user's events
+    DB-->>API: Event records
     API-->>UI: Event list
     UI-->>User: Display dashboard
 
-    User->>UI: Create event
+    User->>UI: Create a new event
     UI->>API: POST /api/events
-    API->>Auth: Verify session
-    Auth-->>API: Authenticated user
-    API->>DB: Insert event and host membership
+    API->>DB: Insert new event
     DB-->>API: Created event
     API-->>UI: Event details
-    UI-->>User: Open event workspace
+    UI-->>User: Open event page
 
-    User->>UI: Select an event
-    UI->>API: GET /api/events/:id
-    API->>Auth: Verify session
-    Auth->>DB: Check event membership
-    DB-->>Auth: Membership result
-    Auth-->>API: Access result
-    API->>DB: Retrieve event details
-    DB-->>API: Event data
-    API-->>UI: Event details
-    UI-->>User: Display event page
-
-    %% Itinerary
-    User->>UI: Open itinerary
-    UI->>API: GET /api/itinerary/:eventId
-    API->>Auth: Verify session
-    Auth->>DB: Check event membership
-    DB-->>Auth: Membership result
-    Auth-->>API: Access result
+    User->>UI: Open and interact with itinerary
+    UI->>API: GET /api/events/:eventId/itinerary
     API->>DB: Retrieve event itinerary
     DB-->>API: Itinerary items
     API-->>UI: Itinerary data
     UI-->>User: Display itinerary
 
-    User->>UI: Add, edit, or delete activity
-    UI->>API: POST, PUT, or DELETE itinerary route
-    API->>Auth: Verify session
-    Auth->>DB: Check membership and modify activity
-    DB-->>API: Updated itinerary record
-    API-->>UI: Activity result
+    User->>UI: Add or edit itinerary item
+    UI->>API: POST or PUT /api/events/:eventId/itinerary
+    API->>DB: Save itinerary changes
+    DB-->>API: Updated itinerary
+    API-->>UI: Updated itinerary data
     UI-->>User: Refresh itinerary
 
-    %% Logout
     User->>UI: Log out
     UI->>API: POST /api/auth/logout
-    API->>Auth: Clear session cookie
-    Auth-->>API: Session cleared
+    API->>API: Clear session cookie
     API-->>UI: Logout success
-    UI->>AuthState: Clear current user
-    AuthState-->>UI: User set to null
-    UI-->>User: Return to login
+    UI-->>User: Return to login page
 ```
 
 ## Team
