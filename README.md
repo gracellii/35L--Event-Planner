@@ -175,8 +175,8 @@ This sequence diagram illustrates the interaction between the user interface, ba
 
 sequenceDiagram
     participant user_1 as user_1: User
-    participant ui as ui: ItineraryPage
-    participant server as server: ItineraryRoute
+    participant ui as ui: Itinerary
+    participant server as server: itinerary.js
     participant db as db: PostgreSQL
 
     user_1->>ui: Edit itinerary item
