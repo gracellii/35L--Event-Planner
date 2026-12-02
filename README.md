@@ -157,34 +157,63 @@ You need to be logged in to see every page except log in and create account.
 | POST | `/api/events` | `{ name, date?, startTime?, endTime?, location?, description? }` creates an event, with you as host |
 | GET | `/api/events/:id` | one event (404 if you don't have access) |
 
-Passwords must be 8 to 72 characters and include a letter and a number. The 72 limit is because bcrypt only uses the first 72 bytes of a password.
+Passwords must be 8 to 72 characters and include a letter and a number.
 
 To require login on a route, add `router.use(requireAuth)` (from `server/middleware/auth.js`). Then `req.user` is the logged-in user. Who can see which event is stored in the `event_members` table.
 
-## Design
-
-The app uses the Pastel Pass design (purple, pastel blue and gold, with the Unbounded and Geist fonts). Colors and fonts are set at the top of `client/src/index.css`. The older variable names like `--text` and `--accent` still work, so existing pages use the new colors automatically.
 
 ## Diagrams
 
 ### Sequence Diagram
 
-This sequence diagram illustrates the interaction between the user interface, backend, and database when editing an existing itinerary item.
+This sequence diagram illustrates the interaction between the user interface, backend, and database when editing an existing itinerary item. This interaction assumes that the user has already logged in, created an event, and has opened the iternary page. It starts with the user viewing an existing item in the itinerary. When the user edits an item, the React frontend calls the component function and updates the UI to show the edit activity form, passing the current activity as a parameter. After clicking to Save Changes, the UI component sends a PUT request to the backend router to update the itinerary item. The router also receives the event ID as a parameter. Before the server modifies the database, it checks if the user is authorized to edit the details as a member of the event's workspace by querying the event_members data table for matching event and user IDs. The backend uses the resulting query response to determine if the user is authorized. If not, the error message passes from the server to the client to display to the user. If the user is authorized, the existing record is modified using an UPDATE SQL query, and the change is passed as JSON to the client, as well as a successful stats code. The UI then displays the updated sorted itinerary to the user. 
 
 ```mermaid
-
 sequenceDiagram
-    participant user_1 as user_1: User
-    participant ui as ui: ItineraryPage
-    participant server as server: ItineraryRoute
-    participant db as db: PostgreSQL
+    actor user_1 as user_1: User
+    participant Client as Client: itinerary.jsx 
+    participant Server as Server: itinerary.js
+    participant db as : PostgreSQL Database
 
-    user_1->>ui: Edit itinerary item
-    ui->>server: PUT itinerary update
-    server->>db: Update itinerary record
-    db-->>server: Updated record
-    server-->>ui: Response with updated item
-    ui-->>user_1: Display updated itinerary
+    user_1->>Client: Click Edit on activity
+    activate Client
+    Client->>Client: startEditing(activity)
+    Client-->>user_1: Display edit form with current activity data
+    deactivate Client
+
+    user_1->>Client: Edit title, time, and description
+    user_1->>Client: Click Save Changes
+    activate Client
+    Client->>Client: saveEdit(activity.id)
+
+    Client->>Server: PUT /api/itinerary/:eventId/:id
+    activate Server
+
+    Server->>db: Check event membership (SELECT FROM event members data table)
+    activate db
+    db-->>Server: Membership query result
+    deactivate db
+
+    Server->>Server: Validate membership record 
+
+    alt User is not authorized
+        Server-->>Client: access error message
+        Client-->>user_1: Display access error
+    else User is authorized
+        Server->>db: UPDATE itinerary
+        activate db
+        db-->>Server: Updated itinerary row (result.rows[0])
+        deactivate db
+
+        Server-->>Client: 200 OK + updated activity JSON
+
+        Client->>Client: Update activities state with returned activity
+        Client->>Client: Sort activities by time
+        Client-->>user_1: Display updated itinerary
+    end
+
+    deactivate Server
+    deactivate Client
 ```
 
 ## Team
