@@ -1,20 +1,20 @@
 const express = require('express')
-const router = express.Router()
+//router can access the eventId given by the supply list router
+const router = express.Router({ mergeParams: true })
 
 //connect to PostgreSQL
 const pool = require('../db')
 
-// Temporary event ID, for testing
-const TEST_EVENT_ID = 1
-
 //TEST: Get all categories for the test event
 router.get('/', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
+
     const result = await pool.query(
       `SELECT * FROM categories
        WHERE event_id = $1
        ORDER BY id ASC`,
-      [TEST_EVENT_ID]
+      [eventId]
     )
     res.json(result.rows)
   } catch (error) {
@@ -28,6 +28,8 @@ router.get('/', async (req, res) => {
 //add new category
 router.post('/', async (req, res) => {
   try {
+    const eventId = Number(req.params.eventId)
+
     const { name } = req.body
 
     if (!name || !name.trim()) {
@@ -40,7 +42,7 @@ router.post('/', async (req, res) => {
       `INSERT INTO categories (event_id, name)
        VALUES ($1, $2)
        RETURNING *`,
-      [TEST_EVENT_ID, trimmedName]
+      [eventId, trimmedName]
     )
     res.status(201).json(result.rows[0])
   } catch (error) {
@@ -61,12 +63,13 @@ router.post('/', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const categoryId = req.params.id
+    const eventId = Number(req.params.eventId)
 
     //find the category
     const categoryResult = await pool.query(
       `SELECT * FROM categories
        WHERE id = $1 AND event_id = $2`,
-      [categoryId, TEST_EVENT_ID]
+      [categoryId, eventId]
     )
 
     if (categoryResult.rows.length === 0) {
@@ -82,7 +85,7 @@ router.delete('/:id', async (req, res) => {
     const suppliesResult = await pool.query(
       `SELECT COUNT(*) FROM supplies
        WHERE event_id = $1 AND category = $2`,
-      [TEST_EVENT_ID, categoryName]
+      [eventId, categoryName]
     )
 
     if (Number(suppliesResult.rows[0].count) > 0) {
@@ -95,7 +98,7 @@ router.delete('/:id', async (req, res) => {
     await pool.query(
       `DELETE FROM categories
        WHERE id = $1 AND event_id = $2`,
-      [categoryId, TEST_EVENT_ID]
+      [categoryId, eventId]
     )
 
     res.json({
@@ -108,6 +111,5 @@ router.delete('/:id', async (req, res) => {
     })
   }
 })
-
 
 module.exports = router

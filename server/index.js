@@ -18,8 +18,8 @@ const pool = require('./db');
 
 app.use(express.json());
 app.use(cookieParser()) // reads the login cookie
-app.use('/api/supplies', suppliesRouter)
-app.use('/api/categories', categoriesRouter)
+app.use('/api/events/:eventId/supplies', suppliesRouter)
+app.use('/api/events/:eventId/categories', categoriesRouter)
 app.use('/api/itinerary', itineraryRouter)
 app.use('/api/planning-tasks', planningTasksRouter)
 app.use('/api/budget', budgetRouter)
