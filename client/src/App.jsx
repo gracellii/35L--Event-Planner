@@ -13,8 +13,6 @@ import Budget from './pages/Budget/Budget'
 import PlanningTeam from './pages/PlanningTeam/PlanningTeam'
 
 // A feature page (supply list, itinerary, ...) shown inside an event.
-// These features still use TEST_EVENT_ID on the server, so for now every
-// event shows the same data.
 function InEvent({ children }) {
   const { id } = useParams()
   return (

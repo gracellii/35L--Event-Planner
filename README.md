@@ -165,6 +165,238 @@ To require login on a route, add `router.use(requireAuth)` (from `server/middlew
 
 The app uses the Pastel Pass design (purple, pastel blue and gold, with the Unbounded and Geist fonts). Colors and fonts are set at the top of `client/src/index.css`. The older variable names like `--text` and `--accent` still work, so existing pages use the new colors automatically.
 
+## Diagrams
+
+### Sequence Diagram
+```mermaid
+sequenceDiagram
+    autonumber
+
+    actor User
+    participant UI as React Frontend
+    participant AuthState as AuthProvider
+    participant API as Express Backend
+    participant Auth as Auth Middleware
+    participant DB as PostgreSQL
+
+    %% Authentication and session
+    User->>UI: Open app
+    UI->>AuthState: Initialize authentication state
+    AuthState->>API: GET /api/auth/me
+    API->>Auth: Validate session cookie
+    Auth->>DB: Find logged-in user
+    DB-->>Auth: User record or no user
+    Auth-->>API: Authentication result
+    API-->>AuthState: User data or 401
+    AuthState-->>UI: Set user and loading state
+
+    alt User is not logged in
+        User->>UI: Register or log in
+        UI->>API: POST /api/auth/register or /login
+        API->>DB: Create account or verify credentials
+        DB-->>API: Account result
+        API-->>UI: User data and session cookie
+        UI-->>User: Show dashboard
+    else User is logged in
+        UI-->>User: Show protected app
+    end
+
+    %% Dashboard and event workspaces
+    User->>UI: Open dashboard or search events
+    UI->>API: GET /api/events?q=search
+    API->>Auth: Verify session
+    Auth->>DB: Validate user
+    DB-->>Auth: User record
+    Auth-->>API: Authenticated user
+    API->>DB: Retrieve user's event memberships
+    DB-->>API: Matching events
+    API-->>UI: Event list
+    UI-->>User: Display dashboard
+
+    User->>UI: Create event
+    UI->>API: POST /api/events
+    API->>Auth: Verify session
+    Auth-->>API: Authenticated user
+    API->>DB: Insert event and host membership
+    DB-->>API: Created event
+    API-->>UI: Event details
+    UI-->>User: Open event workspace
+
+    User->>UI: Select an event
+    UI->>API: GET /api/events/:id
+    API->>Auth: Verify session
+    Auth->>DB: Check event membership
+    DB-->>Auth: Membership result
+    Auth-->>API: Access result
+    API->>DB: Retrieve event details
+    DB-->>API: Event data
+    API-->>UI: Event details
+    UI-->>User: Display event page
+
+    %% Event collaboration and invitations
+    User->>UI: View planning team
+    UI->>API: GET /api/events/:id/invites
+    API->>Auth: Verify session
+    Auth->>DB: Check membership and retrieve team
+    DB-->>API: Members and pending invitations
+    API-->>UI: Team information
+    UI-->>User: Display planning team
+
+    User->>UI: Invite registered user
+    UI->>API: POST /api/events/:id/invites
+    API->>Auth: Verify session and host role
+    Auth->>DB: Check host and invitee account
+    DB-->>API: Invitation validation
+    API->>DB: Create pending invitation
+    DB-->>API: Invitation created
+    API-->>UI: Pending invitation
+    UI-->>User: Show invitation status
+
+    User->>UI: View received invitations
+    UI->>API: GET /api/invites
+    API->>Auth: Verify session
+    Auth->>DB: Retrieve invitations for user
+    DB-->>API: Pending invitations
+    API-->>UI: Invitation list
+    UI-->>User: Display invitations
+
+    alt Accept invitation
+        User->>UI: Accept invite
+        UI->>API: POST /api/invites/:inviteId/accept
+        API->>Auth: Verify session
+        Auth-->>API: Authenticated user
+        API->>DB: Update invite and add event membership
+        DB-->>API: Transaction committed
+        API-->>UI: Event ID
+        UI-->>User: Join event workspace
+    else Decline invitation
+        User->>UI: Decline invite
+        UI->>API: POST /api/invites/:inviteId/decline
+        API->>Auth: Verify session
+        Auth-->>API: Authenticated user
+        API->>DB: Update invitation status
+        DB-->>API: Invitation declined
+        API-->>UI: Success response
+        UI-->>User: Update invitation list
+    end
+
+    %% Itinerary
+    User->>UI: Open itinerary
+    UI->>API: GET /api/itinerary/:eventId
+    API->>Auth: Verify session
+    Auth->>DB: Check event membership
+    DB-->>Auth: Membership result
+    Auth-->>API: Access result
+    API->>DB: Retrieve event itinerary
+    DB-->>API: Itinerary items
+    API-->>UI: Itinerary data
+    UI-->>User: Display itinerary
+
+    User->>UI: Add, edit, or delete activity
+    UI->>API: POST, PUT, or DELETE itinerary route
+    API->>Auth: Verify session
+    Auth->>DB: Check membership and modify activity
+    DB-->>API: Updated itinerary record
+    API-->>UI: Activity result
+    UI-->>User: Refresh itinerary
+
+    %% Planning checklist
+    User->>UI: Open planning checklist
+    UI->>API: GET /api/planning-tasks/:eventId
+    API->>Auth: Verify session
+    Auth->>DB: Check event membership
+    DB-->>Auth: Membership result
+    Auth-->>API: Access result
+    API->>DB: Retrieve event tasks
+    DB-->>API: Planning tasks
+    API-->>UI: Task list
+    UI-->>User: Display checklist
+
+    User->>UI: Add, edit, complete, or delete task
+    UI->>API: POST, PUT, or DELETE planning task
+    API->>Auth: Verify session
+    Auth->>DB: Check membership and update task
+    DB-->>API: Updated task record
+    API-->>UI: Task result
+    UI-->>User: Refresh checklist
+
+    %% Budget and expenses
+    User->>UI: Open budget tracker
+    UI->>API: GET /api/budget/:eventId
+    API->>Auth: Verify session
+    Auth->>DB: Check event membership
+    DB-->>Auth: Membership result
+    Auth-->>API: Access result
+    API->>DB: Retrieve budget and participants
+    DB-->>API: Budget data
+    API-->>UI: Budget and participant data
+
+    UI->>API: GET /api/budget/:eventId/expenses
+    API->>Auth: Verify session
+    Auth->>DB: Check membership and retrieve expenses
+    DB-->>API: Expense records
+    API-->>UI: Expense list and total
+    UI-->>User: Display budget and expenses
+
+    User->>UI: Save budget or update participants
+    UI->>API: PUT budget or participant request
+    API->>Auth: Verify session
+    Auth->>DB: Check membership and save changes
+    DB-->>API: Updated budget or participant
+    API-->>UI: Updated data
+    UI-->>User: Recalculate equal split
+
+    User->>UI: Add, edit, delete, or mark expense paid
+    UI->>API: POST, PUT, or DELETE expense
+    API->>Auth: Verify session
+    Auth->>DB: Check membership and update expense
+    DB-->>API: Updated expense record
+    API-->>UI: Expense result
+    UI-->>User: Update expense total and remaining budget
+
+    %% Supply list and categories
+    User->>UI: Open supply list
+    UI->>API: GET /api/supplies
+    UI->>API: GET /api/categories
+    API->>DB: Retrieve supplies and categories
+    DB-->>API: Supply and category records
+    API-->>UI: Supply list and categories
+    UI-->>User: Display supply list
+
+    User->>UI: Add, edit, complete, or delete supply
+    UI->>API: POST, PUT, or DELETE /api/supplies
+    API->>DB: Modify supply for TEST_EVENT_ID
+    DB-->>API: Updated supply
+    API-->>UI: Supply result
+    UI-->>User: Refresh supply list
+
+    User->>UI: Add or delete category
+    UI->>API: POST or DELETE /api/categories
+    API->>DB: Modify category
+    DB-->>API: Category result
+    API-->>UI: Category data
+    UI-->>User: Update category list
+
+    %% Calendar export
+    User->>UI: Export event to calendar
+    UI->>API: GET /api/events/:id/calendar.ics
+    API->>Auth: Verify session
+    Auth->>DB: Check event membership and retrieve event
+    DB-->>API: Event details
+    API-->>UI: Generate and return .ics file
+    UI-->>User: Download calendar file
+
+    %% Logout
+    User->>UI: Log out
+    UI->>API: POST /api/auth/logout
+    API->>Auth: Clear session cookie
+    Auth-->>API: Session cleared
+    API-->>UI: Logout success
+    UI->>AuthState: Clear current user
+    AuthState-->>UI: User set to null
+    UI-->>User: Return to login
+```
+
 ## Team
 
 Ananya Rai, Natalie Ngo, Mark Rivas, Grace Li
