@@ -69,17 +69,13 @@ For each developer to configure their own PostgreSQL database,
 
 4. Initialize the database by running the SQL statements in `server/schema.sql` using pgAdmin or another PostgreSQL client.
 
-5. Create a development event in the `events` table and use its returned ID for `TEST_EVENT_ID` in `server/index.js`.
-
-6. Insert the four default categories into the `categories` table using that event ID.
-
-7. Apply all database migrations in `server/migrations/`, in order (accounts and events, invitations, event budgets). They only add columns and tables, so they are safe to run on an existing database:
+5. Apply all database migrations in `server/migrations/`, in order (accounts and events, invitations, event budgets). They only add columns and tables, so they are safe to run on an existing database:
 
    ```bash
    for f in server/migrations/*.sql; do psql -d event_planner -f "$f"; done
    ```
    
-8. Add a `JWT_SECRET` line to your `.env` (see `.env.example`). Any long random string works, for example:
+6. Add a `JWT_SECRET` line to your `.env` (see `.env.example`). Any long random string works, for example:
 
    ```bash
    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
