@@ -1,4 +1,4 @@
-
+// Story 6: budget tracker
 const express = require('express')
 const router = express.Router()
 
@@ -16,7 +16,6 @@ async function checkEventMembership(eventId, userId) {
      WHERE event_id = $1 AND user_id = $2`,
     [eventId, userId]
   )
-
   return result.rows.length > 0
 }
 
@@ -24,6 +23,19 @@ async function checkEventMembership(eventId, userId) {
 function validEventId(value) {
   const eventId = Number(value)
   return Number.isInteger(eventId) && eventId > 0
+}
+
+// Validate budget and expense amounts
+function validAmount(value) {
+  return (
+    value !== '' &&
+    value !== null &&
+    value !== undefined &&
+    !(typeof value === 'string' && !value.trim()) &&
+    typeof value !== 'boolean' &&
+    Number.isFinite(Number(value)) &&
+    Number(value) >= 0
+  )
 }
 
 // GET: Retrieve the budget and participants for an event
@@ -82,14 +94,7 @@ router.put('/:eventId', async (req, res) => {
       return res.status(400).json({ message: 'Invalid event ID.' })
     }
 
-    if (
-      totalAmount === '' ||
-      totalAmount === null ||
-      totalAmount === undefined ||
-      typeof totalAmount === 'boolean' ||
-      !Number.isFinite(Number(totalAmount)) ||
-      Number(totalAmount) < 0
-    ) {
+    if (!validAmount(totalAmount)) {
       return res.status(400).json({
         message: 'Budget must be a valid, non-negative number.'
       })
@@ -164,60 +169,6 @@ router.post('/:eventId/participants', async (req, res) => {
     console.error('Error adding budget participant:', error)
     res.status(500).json({
       message: 'Failed to add participant.'
-    })
-  }
-})
-
-// PUT: Include or exclude a participant from the split
-router.put('/:eventId/participants/:id', async (req, res) => {
-  try {
-    const eventId = Number(req.params.eventId)
-    const participantId = Number(req.params.id)
-    const { included } = req.body || {}
-
-    if (!validEventId(eventId)) {
-      return res.status(400).json({ message: 'Invalid event ID.' })
-    }
-
-    if (!Number.isInteger(participantId) || participantId < 1) {
-      return res.status(400).json({
-        message: 'Invalid participant ID.'
-      })
-    }
-
-    if (typeof included !== 'boolean') {
-      return res.status(400).json({
-        message: 'Included must be true or false.'
-      })
-    }
-
-    const isMember = await checkEventMembership(eventId, req.user.id)
-
-    if (!isMember) {
-      return res.status(403).json({
-        message: 'You do not have access to this event.'
-      })
-    }
-
-    const result = await pool.query(
-      `UPDATE budget_participants
-       SET included = $1
-       WHERE id = $2 AND event_id = $3
-       RETURNING *`,
-      [included, participantId, eventId]
-    )
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        message: 'Participant not found.'
-      })
-    }
-
-    res.json(result.rows[0])
-  } catch (error) {
-    console.error('Error updating budget participant:', error)
-    res.status(500).json({
-      message: 'Failed to update participant.'
     })
   }
 })
@@ -331,14 +282,7 @@ router.post('/:eventId/expenses', async (req, res) => {
       })
     }
 
-    if (
-      amount === '' ||
-      amount === null ||
-      amount === undefined ||
-      typeof amount === 'boolean' ||
-      !Number.isFinite(Number(amount)) ||
-      Number(amount) < 0
-    ) {
+    if (!validAmount(amount)) {
       return res.status(400).json({
         message: 'Expense amount must be a valid, non-negative number.'
       })
@@ -389,14 +333,7 @@ router.put('/:eventId/expenses/:id', async (req, res) => {
       })
     }
 
-    if (
-      amount === '' ||
-      amount === null ||
-      amount === undefined ||
-      typeof amount === 'boolean' ||
-      !Number.isFinite(Number(amount)) ||
-      Number(amount) < 0
-    ) {
+    if (!validAmount(amount)) {
       return res.status(400).json({
         message: 'Expense amount must be a valid, non-negative number.'
       })

@@ -1,7 +1,18 @@
-
+// budget tracker page
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import './Budget.css'
+
+function formatCurrency(amount) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD'
+  }).format(amount)
+}
+
+function toCents(amount) {
+  return Math.round(Number(amount || 0) * 100)
+}
 
 function Budget() {
   const { id: eventId } = useParams()
@@ -9,12 +20,15 @@ function Budget() {
 
   const [totalAmount, setTotalAmount] = useState(0)
   const [budgetInput, setBudgetInput] = useState('')
+  const [isBudgetEditorOpen, setIsBudgetEditorOpen] = useState(false)
+
   const [participants, setParticipants] = useState([])
   const [newParticipant, setNewParticipant] = useState('')
 
   const [expenses, setExpenses] = useState([])
   const [expenseName, setExpenseName] = useState('')
   const [expenseAmount, setExpenseAmount] = useState('')
+
   const [editingExpenseId, setEditingExpenseId] = useState(null)
   const [editExpenseName, setEditExpenseName] = useState('')
   const [editExpenseAmount, setEditExpenseAmount] = useState('')
@@ -22,7 +36,7 @@ function Budget() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  // Load this event's budget, participants, and expenses
+  // Load budget, participants, and expenses
   useEffect(() => {
     async function loadBudget() {
       try {
@@ -63,7 +77,7 @@ function Budget() {
     loadBudget()
   }, [budgetUrl])
 
-  // Save the total budget
+  // Save total event budget
   async function saveBudget(event) {
     event.preventDefault()
 
@@ -86,9 +100,7 @@ function Budget() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          totalAmount: amount
-        })
+        body: JSON.stringify({ totalAmount: amount })
       })
 
       const data = await response.json()
@@ -99,6 +111,7 @@ function Budget() {
 
       setTotalAmount(Number(data.totalAmount))
       setBudgetInput(String(data.totalAmount))
+      setIsBudgetEditorOpen(false)
       setError('')
       setSuccess('Budget saved successfully!')
     } catch (error) {
@@ -108,7 +121,7 @@ function Budget() {
     }
   }
 
-  // Add a participant
+  // Add participant
   async function addParticipant(event) {
     event.preventDefault()
 
@@ -125,9 +138,7 @@ function Budget() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          name: newParticipant.trim()
-        })
+        body: JSON.stringify({ name: newParticipant.trim() })
       })
 
       const data = await response.json()
@@ -147,49 +158,7 @@ function Budget() {
     }
   }
 
-  // Toggle participant inclusion
-  async function toggleParticipant(id) {
-    const participant = participants.find(person => person.id === id)
-
-    if (!participant) return
-
-    try {
-      const response = await fetch(
-        `${budgetUrl}/participants/${id}`,
-        {
-          method: 'PUT',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            included: !participant.included
-          })
-        }
-      )
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to update participant.')
-      }
-
-      setParticipants(previous =>
-        previous.map(person =>
-          person.id === id ? data : person
-        )
-      )
-
-      setError('')
-      setSuccess('')
-    } catch (error) {
-      console.error('Error updating participant:', error)
-      setError(error.message)
-      setSuccess('')
-    }
-  }
-
-  // Delete a participant
+  // Delete participant
   async function deleteParticipant(id) {
     try {
       const response = await fetch(
@@ -219,7 +188,7 @@ function Budget() {
     }
   }
 
-  // Add an expense
+  // Add expense
   async function addExpense(event) {
     event.preventDefault()
 
@@ -267,7 +236,7 @@ function Budget() {
     }
   }
 
-  // Begin editing an expense
+  // Start editing expense
   function startEditing(expense) {
     setEditingExpenseId(expense.id)
     setEditExpenseName(expense.name)
@@ -276,14 +245,14 @@ function Budget() {
     setSuccess('')
   }
 
-  // Cancel editing
+  // Cancel editing expense
   function cancelEditing() {
     setEditingExpenseId(null)
     setEditExpenseName('')
     setEditExpenseAmount('')
   }
 
-  // Save changes to an expense
+  // Save edited expense
   async function saveExpenseEdit(event, expense) {
     event.preventDefault()
 
@@ -339,7 +308,7 @@ function Budget() {
     }
   }
 
-  // Toggle paid status
+  // Toggle expense paid status
   async function toggleExpensePaid(expense) {
     try {
       const response = await fetch(
@@ -379,7 +348,7 @@ function Budget() {
     }
   }
 
-  // Delete an expense
+  // Delete expense
   async function deleteExpense(id) {
     try {
       const response = await fetch(
@@ -409,39 +378,49 @@ function Budget() {
     }
   }
 
-  // Calculate expense totals and remaining budget
-  const expenseTotal = expenses.reduce(
-    (sum, expense) => sum + Number(expense.amount),
+  // Calculate expense totals
+  const totalExpenseCents = expenses.reduce(
+    (sum, expense) => sum + toCents(expense.amount),
     0
   )
 
+  const paidExpenseCents = expenses
+    .filter(expense => expense.is_paid)
+    .reduce((sum, expense) => sum + toCents(expense.amount), 0)
+
+  const unpaidExpenseCents = totalExpenseCents - paidExpenseCents
+
+  const expenseTotal = totalExpenseCents / 100
+  const paidTotal = paidExpenseCents / 100
+  const unpaidTotal = unpaidExpenseCents / 100
+
   const remainingBudget = totalAmount - expenseTotal
 
-  // Calculate the split using included participants
-  const includedParticipants = participants.filter(
-    person => person.included
+  // Calculate budget usage
+  const budgetUsedPercent = toCents(totalAmount) > 0
+    ? (totalExpenseCents / toCents(totalAmount)) * 100
+    : 0
+
+  const progressWidth = Math.min(
+    Math.max(budgetUsedPercent, 0),
+    100
   )
 
-  const participantCount = includedParticipants.length
+  // Calculate cost split
+  const participantCount = participants.length
 
-  const perPersonAmount = participantCount > 0
+  const plannedPerPerson = participantCount > 0
     ? totalAmount / participantCount
     : 0
 
-  // Format amounts as currency
-  function formatCurrency(amount) {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(amount)
-  }
+  const actualPerPerson = participantCount > 0
+    ? expenseTotal / participantCount
+    : 0
 
   return (
     <div className="budget-page">
       <div className="budget-header">
-        <div>
-          <h1>Budget Tracker</h1>
-        </div>
+        <h1>Budget Tracker</h1>
       </div>
 
       {error && (
@@ -456,56 +435,62 @@ function Budget() {
         </p>
       )}
 
-      {/* Total budget form */}
+      {/* Budget overview */}
       <section className="budget-card">
-        <h2>Total Event Budget</h2>
-
-        <form onSubmit={saveBudget} className="budget-form">
-          <label htmlFor="budget-amount">
-            Enter your total budget ($)
-          </label>
-
-          <div className="budget-input-row">
-            <input
-              id="budget-amount"
-              type="number"
-              min="0"
-              step="0.01"
-              value={budgetInput}
-              onChange={event => setBudgetInput(event.target.value)}
-              placeholder="Enter budget amount"
-            />
-
-            <button type="submit" className="budget-button">
-              Save Budget
-            </button>
-          </div>
-        </form>
-
-        <div className="total-budget-display">
-          <span>Current saved budget</span>
-          <strong>{formatCurrency(totalAmount)}</strong>
-        </div>
-      </section>
-
-      {/* Expense summary */}
-      <section className="budget-card">
-        <h2>Expense Summary</h2>
+        <h2>Budget Overview</h2>
 
         <div className="expense-summary">
-          <div>
-            <span>Budget Limit</span>
+          <div className="overview-budget-item">
+            <span>Total Budget</span>
             <strong>{formatCurrency(totalAmount)}</strong>
+
+            <button
+              type="button"
+              className="budget-edit-button"
+              onClick={() => {
+                setIsBudgetEditorOpen(previous => !previous)
+                setBudgetInput(String(totalAmount))
+                setError('')
+                setSuccess('')
+              }}
+              aria-expanded={isBudgetEditorOpen}
+            >
+              {isBudgetEditorOpen ? 'Cancel' : 'Edit'}
+            </button>
+
+            {isBudgetEditorOpen && (
+              <form onSubmit={saveBudget} className="budget-form">
+                <label htmlFor="budget-amount">
+                  New budget amount ($)
+                </label>
+
+                <div className="budget-input-row">
+                  <input
+                    id="budget-amount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={budgetInput}
+                    onChange={event => setBudgetInput(event.target.value)}
+                    placeholder="Enter budget amount"
+                  />
+
+                  <button type="submit" className="budget-button">
+                    Save
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           <div>
-            <span>Total Expenses</span>
+            <span>Total Spent</span>
             <strong>{formatCurrency(expenseTotal)}</strong>
           </div>
 
           <div>
             <span>
-              {remainingBudget < 0 ? 'Over Budget' : 'Remaining Budget'}
+              {remainingBudget < 0 ? 'Over Budget' : 'Remaining'}
             </span>
             <strong className={remainingBudget < 0 ? 'over-budget' : ''}>
               {formatCurrency(Math.abs(remainingBudget))}
@@ -513,11 +498,47 @@ function Budget() {
             </strong>
           </div>
         </div>
+
+        <div className="budget-progress-label">
+          <span>Budget Used</span>
+          <strong>{budgetUsedPercent.toFixed(1)}%</strong>
+        </div>
+
+        <div
+          className="budget-progress-track"
+          role="progressbar"
+          aria-label="Budget used"
+          aria-valuenow={Math.round(budgetUsedPercent)}
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div
+            className="budget-progress-fill"
+            style={{ width: `${progressWidth}%` }}
+          />
+        </div>
       </section>
 
-      {/* Add and manage expenses */}
+      {/* Expense tracker */}
       <section className="budget-card">
         <h2>Expenses</h2>
+
+        <div className="expense-summary">
+          <div>
+            <span>Paid</span>
+            <strong>{formatCurrency(paidTotal)}</strong>
+          </div>
+
+          <div>
+            <span>Unpaid</span>
+            <strong>{formatCurrency(unpaidTotal)}</strong>
+          </div>
+
+          <div>
+            <span>Total Expenses</span>
+            <strong>{formatCurrency(expenseTotal)}</strong>
+          </div>
+        </div>
 
         <form onSubmit={addExpense} className="expense-form">
           <input
@@ -594,7 +615,9 @@ function Budget() {
                   <>
                     <div className="expense-details">
                       <strong>{expense.name}</strong>
-                      <span>{formatCurrency(Number(expense.amount))}</span>
+                      <span>
+                        {formatCurrency(Number(expense.amount))}
+                      </span>
                     </div>
 
                     <div className="expense-actions">
@@ -631,14 +654,9 @@ function Budget() {
         </div>
       </section>
 
-      {/* Participant form */}
+      {/* Participants and cost split */}
       <section className="budget-card">
-        <h2>People Sharing the Budget</h2>
-
-        <p className="budget-description">
-          Add your co-hosts or other participants, then choose who is
-          included in the equal split.
-        </p>
+        <h2>People & Equal Cost Split</h2>
 
         <form onSubmit={addParticipant} className="participant-form">
           <input
@@ -654,82 +672,57 @@ function Budget() {
           </button>
         </form>
 
-        <div className="participant-list">
-          {participants.length === 0 ? (
-            <p className="empty-budget">
-              No participants added yet.
-            </p>
-          ) : (
-            participants.map(person => (
-              <div className="participant-row" key={person.id}>
-                <label className="participant-label">
-                  <input
-                    type="checkbox"
-                    checked={person.included}
-                    onChange={() => toggleParticipant(person.id)}
-                  />
+        <div className="split-layout">
+          <div className="split-people">
+            <h3>Participants ({participantCount})</h3>
 
-                  <span className={!person.included ? 'excluded-person' : ''}>
-                    {person.name}
-                  </span>
-                </label>
+            {participants.length === 0 ? (
+              <p className="empty-budget">
+                No participants added yet.
+              </p>
+            ) : (
+              <div className="participant-list">
+                {participants.map(person => (
+                  <div className="participant-row" key={person.id}>
+                    <span>{person.name}</span>
 
-                <div className="participant-actions">
-                  <span>
-                    {person.included ? 'Included' : 'Excluded'}
-                  </span>
+                    <button
+                      type="button"
+                      className="remove-participant-button"
+                      onClick={() => deleteParticipant(person.id)}
+                      aria-label={`Remove ${person.name}`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-                  <button
-                    type="button"
-                    className="remove-participant-button"
-                    onClick={() => deleteParticipant(person.id)}
-                  >
-                    Remove
-                  </button>
+          <div className="split-breakdown">
+            <h3>Cost Breakdown</h3>
+
+            {participantCount === 0 ? (
+              <p className="empty-budget">
+                Add participants to calculate the cost split.
+              </p>
+            ) : (
+              <>
+                <div className="split-amount">
+                  <span>Budget Share per Person</span>
+                  <strong>{formatCurrency(plannedPerPerson)}</strong>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
-      </section>
 
-      {/* Equal split calculation */}
-      <section className="budget-card split-card">
-        <h2>Equal Cost Split</h2>
+                <div className="split-amount">
+                  <span>Expenses per Person</span>
+                  <strong>{formatCurrency(actualPerPerson)}</strong>
+                </div>
 
-        <div className="split-summary">
-          <div>
-            <span>Total Budget</span>
-            <strong>{formatCurrency(totalAmount)}</strong>
-          </div>
-
-          <div>
-            <span>People Included</span>
-            <strong>{participantCount}</strong>
-          </div>
-
-          <div>
-            <span>Contribution Per Person</span>
-            <strong>{formatCurrency(perPersonAmount)}</strong>
+              </>
+            )}
           </div>
         </div>
-
-        {participantCount === 0 ? (
-          <p className="empty-budget">
-            Add and include at least one participant to calculate the split.
-          </p>
-        ) : (
-          <div className="split-results">
-            <h3>Each Person's Contribution</h3>
-
-            {includedParticipants.map(person => (
-              <div className="split-person" key={person.id}>
-                <span>{person.name}</span>
-                <strong>{formatCurrency(perPersonAmount)}</strong>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
     </div>
   )
