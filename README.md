@@ -215,6 +215,8 @@ sequenceDiagram
 #### Design decision: how users connect to events
 These class diagrams describe the relationships between users and events. The first diagram is the original structure, which we used as a base at the beginning of the project. The second diagram shows the more developed design we chose over the original schema.
 
+These UML class diagrams model our database schema: each class is a PostgreSQL table (`server/schema.sql` and `server/migrations/001_accounts_and_workspaces.sql`), attributes are columns, and the lines are foreign-key relationships. We don't use JavaScript classes, so there are no methods; the operations on this data live in the Express routes, such as `GET /api/events/:id` in `server/routes/events.js`, which joins `event_members` to decide who can open an event. The sequence diagram above shows the same `event_members` check in action when a member edits an itinerary item in `server/routes/itinerary.js`.
+
 Our initial design, which was later rejected, had one owner column. One event was linked to one `user_id`, so only one person could plan an event. This design did not have any host or collaborator roles.
 
 ```mermaid
