@@ -1,4 +1,4 @@
--- rsvp list
+-- Story 8: rsvp list
 ALTER TABLE events
     ADD COLUMN IF NOT EXISTS rsvp_token UUID NOT NULL UNIQUE DEFAULT gen_random_uuid();
 

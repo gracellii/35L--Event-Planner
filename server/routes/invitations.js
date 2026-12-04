@@ -1,4 +1,6 @@
 // Story 3: invite event collaborators
+// [GenAI Use] Prompt: "Role: full-stack developer using Node.js, Express and PostgreSQL. Context: our event planner has events and an event_members table with roles. Task: write Express routes for User Story 3: the host invites a registered user by email, the invitee sees and accepts or declines it, with errors for unregistered emails, duplicate invites and non-hosts."
+// [GenAI Use] LLM Response Start
 const express = require('express')
 const router = express.Router()
 const pool = require('../db')
@@ -150,3 +152,7 @@ router.post('/invites/:inviteId/decline', requireAuth, async (req, res) => {
 })
 
 module.exports = router
+// [GenAI Use] LLM Response End
+// [GenAI Use] Reflection: I tested all four acceptance criteria with two accounts: 
+// the invite was sent and accepted, an unregistered email gave an error, a 
+// duplicate said one was already pending, and a non-host couldn't invite.
