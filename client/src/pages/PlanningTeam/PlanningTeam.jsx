@@ -1,4 +1,6 @@
 // Story 3: an event's planning team. Only the host can invite people.
+// [GenAI Use] Prompt: "Role: React developer. Context: api.getTeam and api.sendInvite call our Story 3 routes. Task: write a Planning team page that lists members and pending invites and lets only the host invite someone by email."
+// [GenAI Use] LLM Response Start
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../../api.js'
@@ -88,3 +90,7 @@ export default function PlanningTeam() {
     </>
   )
 }
+// [GenAI Use] LLM Response End
+// [GenAI Use] Reflection: While testing I noticed every member
+// showed "You're the host", so I changed it to show each person's 
+// actual role (host or collaborator).

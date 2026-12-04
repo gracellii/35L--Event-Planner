@@ -1,4 +1,6 @@
 // Story 3: invites waiting for the logged-in user, with Accept and Decline
+// [GenAI Use] Prompt: "Role: React developer. Task: write a small dashboard component that shows invites waiting for the logged-in user, with Accept and Decline buttons."
+// [GenAI Use] LLM Response Start
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 
@@ -52,3 +54,6 @@ export default function InviteList({ onAccepted }) {
     </section>
   )
 }
+// [GenAI Use] LLM Response End
+// [GenAI Use] Reflection: I tested accepting an invite as a second 
+// user and the event appeared on their dashboard.

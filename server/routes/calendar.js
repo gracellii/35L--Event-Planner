@@ -1,4 +1,6 @@
 // Story 11: export an event as an .ics file for Google / Apple Calendar
+// [GenAI Use] Prompt: "Role: Node.js developer. Context: our events have a name, date, start and end time, location and description. Task: write an Express route for User Story 11 that exports an event as an .ics file that Google and Apple Calendar can import, for event members only."
+// [GenAI Use] LLM Response Start
 const express = require('express')
 const router = express.Router()
 const pool = require('../db')
@@ -77,3 +79,10 @@ router.get('/events/:id/calendar.ics', requireAuth, async (req, res) => {
 })
 
 module.exports = router
+// [GenAI Use] LLM Response End
+// [GenAI Use] Reflection: I imported the downloaded .ics file into Apple Calendar
+// and checked the title, date, times, location and description matched. 
+// I also checked that a user who isn't on the event gets "Event not found". Further more
+// at first i really wasn't sure how i can do this but i looked up alternatives to ical-generator
+// and found that the .ics format is just text, so I wrote it out manually becasue its like a
+// universal file for calendar events.
