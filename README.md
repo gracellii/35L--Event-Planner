@@ -12,6 +12,8 @@ This collaborative event-planning application helps hosts organize events in one
 - **Task Management:** Create planning checklists, assign tasks, and track their completion.
 - **Budget Tracking:** Record expenses and calculate equal cost splits.
 - **Supply Lists:** Organize supplies needed for each event.
+- **Calendar Export:** Download any event as a calendar file and add it to Google or Apple Calendar.
+- **RSVPs:** Share a link so guests can answer Attending, Maybe or Declined, and the host sees who's coming.
 
 ## Tech Stack
 
@@ -142,6 +144,10 @@ To watch the browser while the tests run, use `npx playwright test --headed`.
 | Planning checklist | `/events/:id/planning-checklist` | 5 (Natalie) |
 | Budget tracker | `/events/:id/budget` | 6 (Natalie) |
 | Supply list | `/events/:id/supplies` | 7 (Grace) |
+| Planning team | `/events/:id/team` | 3 (Mark) |
+| RSVPs (host view) | `/events/:id/rsvps` | 8 (Mark) |
+| RSVP (guest share link) | `/rsvp/:token` | 8 (Mark) |
+
 
 You need to be logged in to see every page except log in and create account.
 
@@ -156,6 +162,15 @@ You need to be logged in to see every page except log in and create account.
 | GET | `/api/events?q=` | the logged-in user's events; optional `q` filters by name, location or description |
 | POST | `/api/events` | `{ name, date?, startTime?, endTime?, location?, description? }` creates an event, with you as host |
 | GET | `/api/events/:id` | one event (404 if you don't have access) |
+| POST | `/api/events/:id/invites` | `{ email }` the host invites a registered user |
+| GET | `/api/events/:id/invites` | the event's members and pending invites |
+| GET | `/api/invites` | invites waiting for the logged-in user |
+| POST | `/api/invites/:id/accept` | accept an invite and join the planning team |
+| POST | `/api/invites/:id/decline` | decline an invite |
+| GET | `/api/events/:id/calendar.ics` | download the event as a calendar file (members only) |
+| GET | `/api/rsvp/:token` | the event behind a share link, your RSVP and the counts |
+| PUT | `/api/rsvp/:token` | `{ status }` set or change your RSVP |
+| GET | `/api/events/:id/rsvps` | counts and names by status (host and co-host only) |
 
 Passwords must be 8 to 72 characters and include a letter and a number.
 
