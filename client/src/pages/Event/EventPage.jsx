@@ -12,7 +12,7 @@ const sections = [
   { title: 'Planning team', Icon: TeamIcon, text: 'Invite people to help plan. Only the host can send invites.', link: 'team' },
   { title: 'Itinerary', Icon: ClockIcon, text: 'Activities with times and descriptions, in time order.', link: 'itinerary' },
   { title: 'Planning checklist', Icon: CheckIcon, text: 'Tasks to finish before the event.', link: 'planning-checklist' },
-  { title: 'Budget', Icon: WalletIcon, text: 'Set a total and split it evenly among the hosts.', link: 'budget' },
+  { title: 'Budget', Icon: WalletIcon, text: 'Set an event budget and keep track of expenses.', link: 'budget' },
   { title: 'Supply list', Icon: BoxIcon, text: "What's needed, how many, and what's been bought.", link: 'supplies' },
   { title: 'RSVPs', Icon: MailIcon, text: 'Share a link so guests can say if they are coming.', link: 'rsvps' },
 ]

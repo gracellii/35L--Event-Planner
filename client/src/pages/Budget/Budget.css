@@ -75,7 +75,31 @@
   opacity: 0.85;
 }
 
-/* Saved budget display */
+/* Budget overview */
+.overview-budget-item {
+  min-width: 0;
+}
+
+.budget-edit-button {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.budget-edit-button:hover {
+  text-decoration: underline;
+}
+
+.budget-form {
+  margin-top: 14px;
+}
+
 .total-budget-display {
   display: flex;
   justify-content: space-between;
@@ -96,9 +120,65 @@
   font-size: 24px;
 }
 
-/* Participant list */
+/* Budget progress bar */
+.budget-progress-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+
+.budget-progress-track {
+  width: 100%;
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.budget-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background-color: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* Participant form */
 .participant-form {
   margin: 18px 0 20px;
+}
+
+/* Participant list and cost split */
+.split-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+  align-items: start;
+}
+
+.split-people,
+.split-breakdown {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.split-people h3,
+.split-breakdown h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.participant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .participant-row {
@@ -106,35 +186,17 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 13px 4px;
+  padding: 9px 0;
   border-bottom: 1px solid var(--border);
 }
 
-.participant-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.participant-row:last-child {
+  border-bottom: none;
+}
+
+.participant-row > span {
   min-width: 0;
-}
-
-.participant-label input {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.excluded-person {
-  text-decoration: line-through;
-  opacity: 0.5;
-}
-
-.participant-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--text);
-  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .remove-participant-button {
@@ -147,48 +209,33 @@
   font: inherit;
 }
 
-/* Equal split summary */
-.split-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px 0;
+.remove-participant-button:hover {
+  opacity: 0.75;
 }
 
-.split-summary > div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-
-.split-summary span {
-  color: var(--text);
-  font-size: 13px;
-}
-
-.split-summary strong {
-  color: var(--text-h);
-  font-size: 21px;
-}
-
-.split-results h3 {
-  font-size: 16px;
-  margin: 20px 0 8px;
-}
-
-.split-person {
+/* Cost breakdown */
+.split-amount {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  padding: 12px 4px;
+  padding: 14px 0;
   border-bottom: 1px solid var(--border);
 }
 
-.split-person strong {
+.split-amount:last-of-type {
+  border-bottom: none;
+}
+
+.split-amount span {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.split-amount strong {
   color: var(--text-h);
+  font-size: 18px;
+  white-space: nowrap;
 }
 
 /* Messages */
@@ -214,34 +261,10 @@
   padding: 10px 0;
 }
 
-/* Smaller screens */
-@media (max-width: 650px) {
-  .budget-input-row,
-  .participant-form {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .budget-button {
-    width: 100%;
-  }
-
-  .split-summary {
-    grid-template-columns: 1fr;
-  }
-
-  .participant-row {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
-
-
-/* Expense tracker */
-
+/* Expense summary */
 .expense-summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-top: 20px;
 }
@@ -252,22 +275,24 @@
   gap: 8px;
   padding: 16px;
   border-radius: 10px;
-  background: #f7f7f7;
+  background: var(--accent-bg);
 }
 
 .expense-summary span {
   font-size: 0.9rem;
-  color: #666;
+  color: var(--text);
 }
 
 .expense-summary strong {
   font-size: 1.2rem;
+  color: var(--text-h);
 }
 
 .over-budget {
-  color: #c62828;
+  color: #c62828 !important;
 }
 
+/* Expense forms */
 .expense-form,
 .expense-edit-form {
   display: flex;
@@ -281,11 +306,14 @@
   flex: 1;
   min-width: 120px;
   padding: 10px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
   font: inherit;
 }
 
+/* Expense list */
 .expense-list {
   margin-top: 20px;
 }
@@ -296,17 +324,18 @@
   align-items: center;
   gap: 16px;
   padding: 14px 0;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--border);
 }
 
 .expense-details {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .expense-details span {
-  color: #555;
+  color: var(--text);
 }
 
 .expense-actions {
@@ -326,7 +355,32 @@
   width: 100%;
 }
 
+/* Smaller screens */
 @media (max-width: 650px) {
+  .budget-page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .budget-card {
+    padding: 16px;
+  }
+
+  .budget-input-row,
+  .participant-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .budget-button {
+    width: 100%;
+  }
+
+  .split-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
   .expense-summary {
     grid-template-columns: 1fr;
   }
@@ -344,5 +398,10 @@
   .expense-form input,
   .expense-edit-form input {
     width: 100%;
+    box-sizing: border-box;
+  }
+
+  .budget-progress-label {
+    gap: 12px;
   }
 }

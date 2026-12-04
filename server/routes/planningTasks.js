@@ -1,4 +1,4 @@
-
+// Story 5: event planning checklist
 const express = require('express')
 const router = express.Router()
 

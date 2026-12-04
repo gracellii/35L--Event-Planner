@@ -71,17 +71,13 @@ For each developer to configure their own PostgreSQL database,
 
 4. Initialize the database by running the SQL statements in `server/schema.sql` using pgAdmin or another PostgreSQL client.
 
-5. Create a development event in the `events` table and use its returned ID for `TEST_EVENT_ID` in `server/index.js`.
-
-6. Insert the four default categories into the `categories` table using that event ID.
-
-7. Apply all database migrations in `server/migrations/`, in order (accounts and events, invitations, event budgets). They only add columns and tables, so they are safe to run on an existing database:
+5. Apply all database migrations in `server/migrations/`, in order (accounts and events, invitations, event budgets). They only add columns and tables, so they are safe to run on an existing database:
 
    ```bash
    for f in server/migrations/*.sql; do psql -d event_planner -f "$f"; done
    ```
    
-8. Add a `JWT_SECRET` line to your `.env` (see `.env.example`). Any long random string works, for example:
+6. Add a `JWT_SECRET` line to your `.env` (see `.env.example`). Any long random string works, for example:
 
    ```bash
    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -233,6 +229,8 @@ sequenceDiagram
 ### Class Diagram
 #### Design decision: how users connect to events
 These class diagrams describe the relationships between users and events. The first diagram is the original structure, which we used as a base at the beginning of the project. The second diagram shows the more developed design we chose over the original schema.
+
+These UML class diagrams model our database schema: each class is a PostgreSQL table (`server/schema.sql` and `server/migrations/001_accounts_and_workspaces.sql`), attributes are columns, and the lines are foreign-key relationships. We don't use JavaScript classes, so there are no methods; the operations on this data live in the Express routes, such as `GET /api/events/:id` in `server/routes/events.js`, which joins `event_members` to decide who can open an event. The sequence diagram above shows the same `event_members` check in action when a member edits an itinerary item in `server/routes/itinerary.js`.
 
 Our initial design, which was later rejected, had one owner column. One event was linked to one `user_id`, so only one person could plan an event. This design did not have any host or collaborator roles.
 
