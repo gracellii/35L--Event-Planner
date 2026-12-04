@@ -14,7 +14,7 @@ const sections = [
   { title: 'Planning checklist', Icon: CheckIcon, text: 'Tasks to finish before the event.', link: 'planning-checklist' },
   { title: 'Budget', Icon: WalletIcon, text: 'Set a total and split it evenly among the hosts.', link: 'budget' },
   { title: 'Supply list', Icon: BoxIcon, text: "What's needed, how many, and what's been bought.", link: 'supplies' },
-  { title: 'RSVPs', Icon: MailIcon, text: 'Share a link so guests can say if they are coming.' },
+  { title: 'RSVPs', Icon: MailIcon, text: 'Share a link so guests can say if they are coming.', link: 'rsvps' },
 ]
 
 function Countdown({ date }) {

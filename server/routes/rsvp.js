@@ -106,4 +106,6 @@ router.get('/events/:id/rsvps', requireAuth, async (req, res) => {
 
 module.exports = router
 // [GenAI Use] LLM Response End
-// [GenAI Use] Reflection: (write after testing)
+// [GenAI Use] Reflection: I tested all three routes through the app with two accounts. 
+// The guest's RSVP saved and changed correctly, the counts updated, and only the host 
+// could see the roster. I also checked the route paths matched the client's api.js functions.

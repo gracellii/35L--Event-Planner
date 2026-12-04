@@ -11,6 +11,9 @@ import Itinerary from './pages/Itinerary/Itinerary'
 import PlanningChecklist from './pages/PlanningChecklist/PlanningChecklist'
 import Budget from './pages/Budget/Budget'
 import PlanningTeam from './pages/PlanningTeam/PlanningTeam'
+import RsvpPage from './pages/Rsvp/RsvpPage'
+import RsvpRoster from './pages/Rsvp/RsvpRoster'
+
 
 // A feature page (supply list, itinerary, ...) shown inside an event.
 function InEvent({ children }) {
@@ -43,6 +46,8 @@ function App() {
           <Route path="/events/:id/planning-checklist" element={<InEvent><PlanningChecklist /></InEvent>} />
           <Route path="/events/:id/budget" element={<InEvent><Budget /></InEvent>} />
           <Route path="/events/:id/team" element={<InEvent><PlanningTeam /></InEvent>} />
+          <Route path="/events/:id/rsvps" element={<InEvent><RsvpRoster /></InEvent>} />
+          <Route path="/rsvp/:token" element={<RsvpPage />} />
 
           {/* older routes, kept until the features use real event ids */}
           <Route path="/supplies" element={<main className="container"><SupplyList /></main>} />
