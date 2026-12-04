@@ -1,4 +1,4 @@
-
+// itinerary page
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import './Itinerary.css'
@@ -18,6 +18,16 @@ function Itinerary() {
   const [loading, setLoading] = useState(true)
 
   const itineraryUrl = `/api/itinerary/${eventId}`
+
+  // Convert 24-hour time to 12-hour time with AM/PM
+  function formatTime(time) {
+    const [hours, minutes] = time.slice(0, 5).split(':')
+    const hour = Number(hours)
+    const period = hour >= 12 ? 'PM' : 'AM'
+    const formattedHour = hour % 12 || 12
+
+    return `${formattedHour}:${minutes} ${period}`
+  }
 
   // Load itinerary for this event
   useEffect(() => {
@@ -323,7 +333,7 @@ function Itinerary() {
               ) : (
                 <div className="itinerary-activity">
                   <div className="activity-time">
-                    {activity.activity_time.slice(0, 5)}
+                    {formatTime(activity.activity_time)}
                   </div>
 
                   <div className="activity-details">
