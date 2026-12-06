@@ -309,6 +309,10 @@ function Budget() {
   }
 
   // Toggle expense paid status
+  // [GenAI Use] Prompt: "Role: You are an experienced React developer. Context: In the budget tracker, users can add expenses and mark them as paid or unpaid.
+  // Task: Help me write an asynchronous function that toggles an expense's paid status by sending a PUT request to the backend. The function should include the expense ID in the URL, send the updated expense information in the request body, update the React expenses state with the returned data, and handle errors.
+  // Criteria: Use setExpenses(). Keep the code clear."
+  // [GenAI Use] LLM Response Start
   async function toggleExpensePaid(expense) {
     try {
       const response = await fetch(
@@ -347,6 +351,9 @@ function Budget() {
       setSuccess('')
     }
   }
+
+  // [GenAI Use] LLM Response End
+  // [GenAI Use] Reflection: I reviewed the code and updated the variable names to make it consistent with the variable names used in our project. The code does exactly what I asked.
 
   // Delete expense
   async function deleteExpense(id) {

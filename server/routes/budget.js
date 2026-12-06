@@ -110,6 +110,11 @@ router.put('/:eventId', async (req, res) => {
 
     const amount = Number(totalAmount)
 
+    // [GenAI Use] Prompt: "Role: Backend developer proficient in Node.js, Express, and PostgreSQL.
+    // Context: My event planning app lets users create and manage a budget for each event. Each event should only have one budget stored in the event_budgets table.
+    // Task: Write a Node.js pool.query() statement that inserts a new budget using event_id and total_amount, or updates the existing budget if a record with the same event_id already exists.
+    // Criteria: Update the total_amount and updated_at values, and make sure to prevent SQL injection."
+    // [GenAI Use] LLM Response Start
     const result = await pool.query(
       `INSERT INTO event_budgets (event_id, total_amount)
        VALUES ($1, $2)
@@ -120,6 +125,9 @@ router.put('/:eventId', async (req, res) => {
        RETURNING *`,
       [eventId, amount]
     )
+    // [GenAI Use] LLM Response End
+    // [GenAI Use] Reflection: I reviewed the generated code and saw that it correctly inserts a budget if one does not exist or updates the existing budget.
+    // I was unfamiliar with how ON CONFLICT and EXCLUDED worked, so I researched those terms to make sure I fully understood the code before using it. 
 
     res.json({
       message: 'Budget saved successfully.',
